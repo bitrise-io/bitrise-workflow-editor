@@ -1,5 +1,4 @@
 import {
-  BitkitAlert,
   BitkitBadge,
   BitkitButton,
   BitkitCheckbox,
@@ -22,7 +21,10 @@ import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { Secret } from '@/core/models/Secret';
+import useFeatureFlag from '@/hooks/useFeatureFlag';
 import { useSecretValue, useUpsertSecret } from '@/hooks/useSecrets';
+
+import SecretErrorAlert from './SecretErrorAlert';
 
 interface SecretCardProps {
   appSlug: string;
@@ -40,16 +42,21 @@ const SecretCard = (props: SecretCardProps) => {
 
   const [isShown, setIsShown] = useState(false);
   const [confirmCallback, setConfirmCallback] = useState<() => void | undefined>();
+  const isPeekEnabled = useFeatureFlag('protected-secret-peek');
+  const isProtectionEnforced = useFeatureFlag('enforce-protected-secrets');
+  // Unsaved protected secrets have nothing stored to peek at yet.
+  const canPeek = isPeekEnabled && secret.isProtected && !!secret.isSaved;
 
   const { data: fetchedSecretValue, isFetching: isSecretValueLoading } = useSecretValue({
     appSlug,
     secretKey: secret.key,
-    options: { enabled: !secret.isProtected && isShown },
+    isProtected: secret.isProtected,
+    options: { enabled: isShown && (secret.isProtected ? canPeek && !secret.isEditing : true) },
   });
 
   const {
     mutate: saveSecret,
-    isError: saveError,
+    error: saveError,
     isPending: saveLoading,
     reset: resetSave,
   } = useUpsertSecret({
@@ -70,7 +77,7 @@ const SecretCard = (props: SecretCardProps) => {
     }
 
     if (secret.isProtected) {
-      return '';
+      return secret.isEditing ? '' : fetchedSecretValue || '';
     }
 
     return fetchedSecretValue || secret.value;
@@ -93,10 +100,15 @@ const SecretCard = (props: SecretCardProps) => {
   const onFormSubmit = (formData: Secret) => {
     if (secret.isShared) return;
 
-    if (!secret.isProtected && formData.isProtected) {
-      setConfirmCallback(() => () => saveForm(formData));
+    const data = isProtectionEnforced ? { ...formData, isProtected: true } : formData;
+    // A new Secret has no choice to confirm when protection is enforced; an existing unprotected one still does,
+    // since saving it is what makes its value unreadable.
+    const isNewEnforcedSecret = isProtectionEnforced && !secret.isSaved;
+
+    if (!secret.isProtected && data.isProtected && !isNewEnforcedSecret) {
+      setConfirmCallback(() => () => saveForm(data));
     } else {
-      saveForm(formData);
+      saveForm(data);
     }
   };
 
@@ -113,7 +125,7 @@ const SecretCard = (props: SecretCardProps) => {
   const protectedIcon = secret.isProtected ? <IconLock size="16" /> : undefined;
 
   const showHideButton =
-    !secret.isProtected && !secret.isShared ? (
+    (!secret.isProtected || canPeek) && !secret.isShared ? (
       <BitkitIconButton
         size="md"
         variant="secondary"
@@ -158,7 +170,7 @@ const SecretCard = (props: SecretCardProps) => {
     <Card.Root marginBlockEnd="16" paddingSize="md">
       <Card.Body>
         <Box asChild width="100%" display="flex" gap="12" flexDirection="column">
-          <form noValidate onSubmit={handleSubmit(onFormSubmit)}>
+          <form noValidate onSubmit={handleSubmit(onFormSubmit, () => resetSave())}>
             <Box width="100%" display="flex" gap="8">
               <Box flexGrow="1" display="grid" gridTemplateColumns="1fr auto 1fr" gap="8" alignItems="start">
                 <BitkitTextInput
@@ -168,6 +180,10 @@ const SecretCard = (props: SecretCardProps) => {
                   state={secret.isSaved ? 'readOnly' : undefined}
                   errorText={errors?.key?.message}
                   inputProps={register('key', {
+                    pattern: {
+                      value: /^[a-zA-Z_][a-zA-Z0-9_]*$/,
+                      message: "Use only letters, digits, and underscores, and don't start with a digit.",
+                    },
                     validate: (v) => !isKeyUsed(v) || 'This key is already used!',
                   })}
                 />
@@ -182,7 +198,14 @@ const SecretCard = (props: SecretCardProps) => {
                     text="Shared resources are managed at Workspace settings."
                     learnMoreTarget="_blank"
                     learnMoreUrl="https://docs.bitrise.io/en/bitrise-ci/getting-started/migrating-to-bitrise/migrating-from-jenkins-to-bitrise.html#environment-variables-and-secrets-on-bitrise-94446"
-                    button={secretSettingsUrl ? { href: secretSettingsUrl, children: 'Go to settings' } : undefined}
+                    button={
+                      secretSettingsUrl
+                        ? {
+                            href: secretSettingsUrl,
+                            children: 'Go to settings',
+                          }
+                        : undefined
+                    }
                     wrapTrigger
                   >
                     <BitkitBadge>Shared</BitkitBadge>
@@ -199,7 +222,9 @@ const SecretCard = (props: SecretCardProps) => {
                         variant="tertiary"
                         marginInlineStart="8"
                         onClick={() => {
-                          setIsShown(true);
+                          // Editing never reveals a protected value, and a leftover isShown would peek it as soon
+                          // as another card takes over editing.
+                          setIsShown(!secret.isProtected);
                           onEdit?.(secret.key);
                         }}
                       />
@@ -220,7 +245,7 @@ const SecretCard = (props: SecretCardProps) => {
                 {[
                   secret.isExpand ? 'Variables are replaced in inputs' : '',
                   secret.isExpose ? 'Exposed for pull requests' : '',
-                  secret.isProtected ? 'Protected' : '',
+                  secret.isProtected && !isProtectionEnforced ? 'Protected' : '',
                 ]
                   .filter((s) => s)
                   .join(' • ')}
@@ -256,21 +281,23 @@ const SecretCard = (props: SecretCardProps) => {
                     />
                   )}
                 />
-                <Controller
-                  control={control}
-                  name="isProtected"
-                  render={({ field }) => (
-                    <BitkitCheckbox
-                      labelText="Protected"
-                      helperText="Value cannot be revealed or changed. Irreversible once saved. Delete to replace."
-                      checked={!!field.value}
-                      name={field.name}
-                      state={secret.isProtected ? 'readOnly' : undefined}
-                      onCheckedChange={({ checked }) => field.onChange(checked === true)}
-                    />
-                  )}
-                />
-                {saveError && <BitkitAlert variant="critical" messageText="Error while updating secret!" />}
+                {!isProtectionEnforced && (
+                  <Controller
+                    control={control}
+                    name="isProtected"
+                    render={({ field }) => (
+                      <BitkitCheckbox
+                        labelText="Protected"
+                        helperText="Value cannot be revealed or changed. Irreversible once saved. Delete to replace."
+                        checked={!!field.value}
+                        name={field.name}
+                        state={secret.isProtected ? 'readOnly' : undefined}
+                        onCheckedChange={({ checked }) => field.onChange(checked === true)}
+                      />
+                    )}
+                  />
+                )}
+                <SecretErrorAlert error={saveError} operation="save" />
                 <Box display="flex" justifyContent="space-between">
                   <Box display="flex" gap="16">
                     <BitkitButton

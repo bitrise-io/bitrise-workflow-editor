@@ -8,7 +8,7 @@ import SecretApi, {
   SecretsMonolithResponse,
 } from './SecretApi';
 
-export const getSecrets = (override?: SecretsMonolithResponse[]) => {
+export const getSecrets = (override?: SecretsMonolithResponse) => {
   return http.get(SecretApi.getSecretPath(':appSlug'), async () => {
     await delay();
 
@@ -34,6 +34,21 @@ export const getSecrets = (override?: SecretsMonolithResponse[]) => {
       ] satisfies SecretsMonolithResponse);
 
     return HttpResponse.json(secrets);
+  });
+};
+
+export const getProtectedSecretPeek = (maskedValue = `sk-l${'*'.repeat(20)}`) => {
+  return http.get(SecretApi.getSecretItemPath({ appSlug: ':appSlug', secretKey: ':secretKey' }), async ({ params }) => {
+    await delay();
+    return HttpResponse.json({
+      id: crypto.randomUUID(),
+      name: String(params.secretKey),
+      scope: 'app',
+      is_protected: true,
+      expand_in_step_inputs: false,
+      exposed_for_pull_requests: false,
+      masked_value: maskedValue,
+    });
   });
 };
 
@@ -129,5 +144,24 @@ export const getFileStorageDocuments = () => {
         },
       ],
     } satisfies FileStorageDocumentsResponse);
+  });
+};
+
+export const upsertSecretError = (status: number, body: Record<string, string>) => {
+  const respond = async () => {
+    await delay();
+    return HttpResponse.json(body, { status });
+  };
+
+  return [
+    http.post(SecretApi.getSecretPath(':appSlug'), respond),
+    http.patch(SecretApi.getSecretItemPath({ appSlug: ':appSlug', secretKey: ':secretKey' }), respond),
+  ];
+};
+
+export const deleteSecretError = (status: number, body: Record<string, string>) => {
+  return http.delete(SecretApi.getSecretItemPath({ appSlug: ':appSlug', secretKey: ':secretKey' }), async () => {
+    await delay();
+    return HttpResponse.json(body, { status });
   });
 };

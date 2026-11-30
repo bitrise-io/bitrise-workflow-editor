@@ -102,7 +102,7 @@ describe('Clarity unmasking', () => {
   describe('forwards the attribute to the DOM', () => {
     // Every component the app tags. A composite that swallows an unknown `data-*` prop instead of
     // spreading it onto its DOM root would silently re-mask that chrome, so each one is pinned here.
-    it('through the bitkit components the app tags', () => {
+    it('through the bitkit components the app tags', async () => {
       render(
         <Wrapper>
           <Box data-clarity-unmask="true">box</Box>
@@ -118,6 +118,8 @@ describe('Clarity unmasking', () => {
           <Sidebar data-clarity-unmask="true">sidebar</Sidebar>
         </Wrapper>,
       );
+      // BitkitProvider's toaster subscribes from a microtask queued on mount.
+      await screen.findByText('sidebar');
 
       expect(unmasked()).toHaveLength(7);
       // The wrappers above must actually contain their label, not just carry the attribute somewhere.
@@ -126,7 +128,7 @@ describe('Clarity unmasking', () => {
       });
     });
 
-    it('through the bitkit-v2 components the app tags', () => {
+    it('through the bitkit-v2 components the app tags', async () => {
       render(
         <Wrapper>
           <BitkitAlert variant="info" messageText="alert message" data-clarity-unmask="true" />
@@ -179,6 +181,8 @@ describe('Clarity unmasking', () => {
           </BitkitBreadcrumb>
         </Wrapper>,
       );
+      // Zag machines start from a microtask queued on mount; awaiting lets it settle inside the test.
+      await screen.findByText('segment label');
 
       expect(unmasked()).toHaveLength(12);
       [
@@ -249,9 +253,8 @@ describe('Clarity unmasking', () => {
       'pages/PipelinesPage/components/WorkflowSelectorDrawer/WorkflowSelectorDrawer.tsx': 1,
       'pages/PipelinesPage/components/WorkflowSelectorDrawer/components/NoWorkflowsEmptyState.tsx': 1,
       'pages/PipelinesPage/components/WorkflowSelectorDrawer/components/SearchResultEmptyState.tsx': 1,
-      // Twelve since the delete dialog moved to BitkitDialog: the footer wrapper's attribute went onto
-      // its two fixed-label buttons.
-      'pages/SecretsPage/SecretsPage.tsx': 12,
+      // The delete dialog's error alert is masked: it can show a server message with the Secret's name.
+      'pages/SecretsPage/SecretsPage.tsx': 11,
       'pages/StacksAndMachinesPage/StacksAndMachinesPage.tsx': 2,
       'pages/StacksAndMachinesPage/tabs/WorkflowsTab.tsx': 1,
       'pages/StepBundlesPage/StepBundlesPage.tsx': 1,

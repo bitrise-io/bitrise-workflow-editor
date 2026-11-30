@@ -1,6 +1,8 @@
 import { toMerged } from 'es-toolkit';
 
 import { getCookie } from '../utils/CommonUtils';
+import GlobalProps from '../utils/GlobalProps';
+import LocalApiToken from './localApiToken';
 
 const DEFAULT_TIMEOUT = 60_000;
 const DEFAULT_HEADERS = {
@@ -14,6 +16,15 @@ type ExtraOpts = {
 };
 
 type ClientOpts = RequestInit & ExtraOpts;
+
+// The website passes its CSRF cookie's name in globalProps.env of the page around the editor's iframe. On RDE sessions
+// the name has the session's id, because a CSRF-TOKEN cookie there can be the one that staging and review envs set on
+// .bitrise.dev, which the browser lists before the session's own.
+const DEFAULT_CSRF_COOKIE_NAME = 'CSRF-TOKEN';
+
+function getCsrfToken(): string {
+  return getCookie(GlobalProps.env()?.CSRF_COOKIE_NAME || DEFAULT_CSRF_COOKIE_NAME);
+}
 
 class ClientError extends Error {
   public error: Error;
@@ -43,6 +54,10 @@ class ClientError extends Error {
   getResponseErrorMessage(): string {
     return this.data?.error_msg || this.data?.error;
   }
+}
+
+function isUnauthorized(error: unknown): error is ClientError {
+  return error instanceof ClientError && error.status === 401;
 }
 
 function mapToErrorMessage(status: number): string {
@@ -78,9 +93,11 @@ function mapToErrorMessage(status: number): string {
 }
 
 async function raw(url: string, options?: ClientOpts) {
+  const localApiToken = url.startsWith('/api/') ? LocalApiToken.get() : null;
   const headers = toMerged(DEFAULT_HEADERS, {
     ...options?.headers,
-    ...(options?.excludeCSRF ? {} : { 'X-CSRF-TOKEN': getCookie('CSRF-TOKEN') }),
+    ...(options?.excludeCSRF ? {} : { 'X-CSRF-TOKEN': getCsrfToken() }),
+    ...(localApiToken ? { Authorization: `Bearer ${localApiToken}` } : {}),
   });
 
   const controller = new AbortController();
@@ -191,7 +208,7 @@ async function text(url: string, options?: ClientOpts) {
   return response.text();
 }
 
-export { ClientError };
+export { ClientError, isUnauthorized };
 export default {
   get,
   post,
