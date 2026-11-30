@@ -2,19 +2,18 @@ import {
   BitkitAlert,
   BitkitButton,
   BitkitDialog,
-  BitkitField,
   BitkitLink,
   BitkitList,
   BitkitRadio,
   BitkitRadioGroup,
   BitkitSectionHeading,
+  BitkitTextInput,
   BitkitTooltip,
   createBitkitToast,
   IconCopy,
   IconDownload,
 } from '@bitrise/bitkit-v2';
 import { Box } from '@chakra-ui/react/box';
-import { Input } from '@chakra-ui/react/input';
 import { Separator } from '@chakra-ui/react/separator';
 import { Text } from '@chakra-ui/react/text';
 import { useQueryClient } from '@tanstack/react-query';
@@ -83,42 +82,17 @@ const GitYmlRootPathSection = ({ defaultValue, isDisabled, onChange, value }: Gi
   const gitRepoSlug = PageProps.app()?.gitRepoSlug;
 
   return (
-    <Box marginInlineStart="32" display="flex" flexDirection="column" gap="4">
-      <BitkitField label="Bitrise.yml location" helperText="Define the path to your configuration file.">
-        <Box
-          display="flex"
-          alignItems="stretch"
-          border="1px solid"
-          borderColor="border/regular"
-          borderRadius="4"
-          overflow="hidden"
-        >
-          <Box
-            display="flex"
-            alignItems="center"
-            background="background/secondary"
-            paddingInline="12"
-            maxWidth="128"
-            flexShrink="0"
-            title={gitRepoSlug}
-          >
-            <Text textStyle="body/lg/regular" overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">
-              {gitRepoSlug}
-            </Text>
-            <Text textStyle="body/lg/regular">/</Text>
-          </Box>
-          <Input
-            value={value}
-            disabled={isDisabled}
-            placeholder={defaultValue === '' ? '' : 'example/configs'}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <Box display="flex" alignItems="center" background="background/secondary" paddingInline="12" flexShrink="0">
-            <Text textStyle="body/lg/regular">/bitrise.yml</Text>
-          </Box>
-        </Box>
-      </BitkitField>
-    </Box>
+    <BitkitTextInput
+      endAddon="/bitrise.yml"
+      helperText="Define the path to your configuration file."
+      label="Bitrise.yml location"
+      marginInlineStart="32"
+      placeholder={defaultValue === '' ? '' : 'example/configs'}
+      startAddon={`${gitRepoSlug ?? ''}/`}
+      state={isDisabled ? 'disabled' : undefined}
+      value={value}
+      onValueChange={onChange}
+    />
   );
 };
 

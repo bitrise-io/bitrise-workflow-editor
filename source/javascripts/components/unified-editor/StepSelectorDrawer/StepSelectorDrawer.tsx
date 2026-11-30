@@ -74,8 +74,8 @@ const StepSelectorDrawer = ({ enabledSteps, onSelectStep, onCloseComplete, paren
                 messageText={`Your team has already reached the ${uniqueStepLimit} unique Steps per project limit included in your current plan. To add more Steps, upgrade your plan.`}
               />
             )}
-            {tabId === 'step' && <StepFilter mt="24" mb="12" />}
-            {tabId === 'stepBundle' && <StepBundleFilter mt="24" mb="12" />}
+            {tabId === 'step' && <StepFilter marginBlockStart="24" marginBlockEnd="12" />}
+            {tabId === 'stepBundle' && <StepBundleFilter marginBlockStart="24" marginBlockEnd="12" />}
           </FloatingDrawerHeader>
           <FloatingDrawerBody paddingBlockStart="12">
             <BitkitTabs.ContentGroup>

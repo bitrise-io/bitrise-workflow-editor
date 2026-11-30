@@ -20,7 +20,6 @@ const EntitySelector = (props: EntitySelectorProps) => {
   const { entityIds, entityName, onChange, onCreate, secondaryEntities, value } = props;
 
   const isReadOnlyView = useIsReadOnlyView();
-  const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
 
   const { isVisible, tooltipLabel, getAIButtonProps } = useAIButton({
@@ -43,18 +42,7 @@ const EntitySelector = (props: EntitySelectorProps) => {
 
   // The search starts over every time the menu opens.
   const handleOpenChange = (open: boolean) => {
-    setIsOpen(open);
     if (!open) setSearch('');
-  };
-
-  const handleCreate = () => {
-    handleOpenChange(false);
-    onCreate?.();
-  };
-
-  const handleCreateWithAI = () => {
-    handleOpenChange(false);
-    onAIButtonClick();
   };
 
   return (
@@ -68,7 +56,7 @@ const EntitySelector = (props: EntitySelectorProps) => {
       minWidth="0"
       searchPlaceholder="Filter by name..."
       searchValue={search}
-      selectProps={{ onOpenChange: ({ open }) => handleOpenChange(open), open: isOpen }}
+      selectProps={{ onOpenChange: ({ open }) => handleOpenChange(open) }}
       size="md"
       value={value ?? ''}
       onSearchChange={setSearch}
@@ -76,7 +64,7 @@ const EntitySelector = (props: EntitySelectorProps) => {
     >
       {/* Read-only views (merged config, cross-repo/ref files) can't create, so they show no actions. */}
       {!isReadOnlyView && !!onCreate && (
-        <BitkitSelect.Action icon={IconPlus} label={`Create ${entityName}`} onClick={handleCreate} />
+        <BitkitSelect.Action icon={IconPlus} label={`Create ${entityName}`} onClick={onCreate} />
       )}
       {!isReadOnlyView && isAIButtonVisible && (
         <BitkitSelect.Action
@@ -85,7 +73,7 @@ const EntitySelector = (props: EntitySelectorProps) => {
           label={`Create ${entityName} with AI`}
           state={isAIButtonDisabled ? 'disabled' : undefined}
           tooltip={tooltipLabel}
-          onClick={handleCreateWithAI}
+          onClick={onAIButtonClick}
         />
       )}
     </BitkitSelect>

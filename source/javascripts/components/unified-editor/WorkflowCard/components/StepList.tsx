@@ -95,7 +95,7 @@ const StepList = ({ stepBundleId, steps, onAdd, onMove, workflowId }: Props) => 
             <Fragment key={item.stepIndex}>
               {onAdd && (
                 <AddStepButton
-                  my={-8}
+                  marginBlock="-8"
                   onClick={() => {
                     onAdd(id, item.stepIndex);
                   }}
@@ -104,7 +104,7 @@ const StepList = ({ stepBundleId, steps, onAdd, onMove, workflowId }: Props) => 
               <StepListItem {...item} isSortable={isSortable} />
               {isLast && onAdd && (
                 <AddStepButton
-                  my={-8}
+                  marginBlock="-8"
                   onClick={() => {
                     onAdd(id, item.stepIndex + 1);
                   }}
