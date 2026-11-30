@@ -1,5 +1,5 @@
 package version
 
 // VERSION ...
-const VERSION = "2.5.17148"
+const VERSION = "2.5.17154"
 	
