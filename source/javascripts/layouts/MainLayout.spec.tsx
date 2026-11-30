@@ -30,7 +30,10 @@ jest.mock('@/components/Header', () => ({ __esModule: true, default: () => null 
 jest.mock('@/pages/YmlPage/components/OpenFileTabs/OpenFileTabs', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/hooks/useMergedConfigSync', () => ({ __esModule: true, default: () => undefined }));
 jest.mock('@/hooks/useTrackYamlAliases', () => ({ __esModule: true, default: () => undefined }));
-jest.mock('@/layouts/ConfigLoading.context', () => ({ useIsConfigLoading: () => true }));
+jest.mock('@/layouts/ConfigLoading.context', () => ({
+  useIsConfigLoading: () => true,
+  useIsConfigLoadFailed: () => false,
+}));
 
 let currentPathMock = '/workflows';
 jest.mock('@/hooks/useHashLocation', () => ({
