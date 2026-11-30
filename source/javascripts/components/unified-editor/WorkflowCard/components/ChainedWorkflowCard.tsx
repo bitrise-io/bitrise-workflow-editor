@@ -181,8 +181,8 @@ const ChainedWorkflowCard = ({ id, index, uniqueId, placement, isSortable, isDra
         <Box display="flex" alignItems="center" paddingInline="8" paddingBlock="6" gap="4" className="group">
           {isSortable && (
             <DragHandle
-              mx="-8"
-              my="-6"
+              marginInline="-8"
+              marginBlock="-6"
               alignSelf="stretch"
               ref={sortable.setActivatorNodeRef}
               {...sortable.listeners}

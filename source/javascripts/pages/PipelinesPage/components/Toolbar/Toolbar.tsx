@@ -32,7 +32,6 @@ const Toolbar = ({ onCreatePipelineClick, onRunClick, onWorkflowsClick, onProper
   const isMergedConfigSelected = useIsMergedConfigSelected();
   const isModularFileTab = !!tree && !isMergedConfigSelected;
   const isReadOnlyView = useIsReadOnlyView();
-  const [isOpen, setIsOpen] = useState(false);
   const { keys, options, selectedPipeline, onSelectPipeline } = usePipelineSelector();
 
   const {
@@ -72,22 +71,11 @@ const Toolbar = ({ onCreatePipelineClick, onRunClick, onWorkflowsClick, onProper
 
   // The search starts over every time the menu opens.
   const onOpenChange = (open: boolean) => {
-    setIsOpen(open);
     if (!open) {
       setSearch('');
       setDebouncedSearch('');
       setDebouncedSearch.flush();
     }
-  };
-
-  const onCreatePipeline = () => {
-    onOpenChange(false);
-    onCreatePipelineClick?.();
-  };
-
-  const onCreatePipelineWithAI = () => {
-    onOpenChange(false);
-    onAIButtonClick();
   };
 
   const items = useMemo(
@@ -126,7 +114,7 @@ const Toolbar = ({ onCreatePipelineClick, onRunClick, onWorkflowsClick, onProper
         placeholder={hasOptions ? 'Select a Pipeline' : 'Create a Pipeline first'}
         searchPlaceholder="Filter by name..."
         searchValue={search}
-        selectProps={{ onOpenChange: ({ open }) => onOpenChange(open), open: isOpen }}
+        selectProps={{ onOpenChange: ({ open }) => onOpenChange(open) }}
         size="md"
         state={hasOptions ? undefined : 'disabled'}
         value={selectedPipeline}
@@ -135,7 +123,11 @@ const Toolbar = ({ onCreatePipelineClick, onRunClick, onWorkflowsClick, onProper
       >
         {/* Create actions are hidden (not disabled) on the read-only merged/ghost view (BIVS-3721). */}
         {!isReadOnlyView && (
-          <BitkitSelect.Action icon={IconPlusCircle} label="Create Pipeline" onClick={onCreatePipeline} />
+          <BitkitSelect.Action
+            icon={IconPlusCircle}
+            label="Create Pipeline"
+            onClick={() => onCreatePipelineClick?.()}
+          />
         )}
         {!isReadOnlyView && isAIButtonVisible && (
           <BitkitSelect.Action
@@ -144,7 +136,7 @@ const Toolbar = ({ onCreatePipelineClick, onRunClick, onWorkflowsClick, onProper
             label="Create Pipeline with AI"
             state={isAIButtonDisabled ? 'disabled' : undefined}
             tooltip={tooltipLabel}
-            onClick={onCreatePipelineWithAI}
+            onClick={onAIButtonClick}
           />
         )}
       </BitkitSelect>
