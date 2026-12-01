@@ -150,6 +150,32 @@ describe('useTrackToolSetup', () => {
     ]);
   });
 
+  it.each([
+    ['1.2.3', '1.2.4', true],
+    ['1.2.3', '"1.2.3:latest"', false],
+  ])('records the version flag from %s to %s', (from, to, changed) => {
+    mount(`tools:\n  flutter: ${from}\nworkflows:\n  primary: {}\n`);
+    editYaml(`tools:\n  flutter: ${to}\nworkflows:\n  primary: {}\n`);
+    save();
+
+    expect(events()).toHaveLength(1);
+    expect(events()[0]).toHaveProperty('is_tool_version_changed', changed);
+  });
+
+  it.each([
+    ['"1.2:latest"', 'latest'],
+    ['latest', '3.47.7'],
+    ['unset', '1.2.3'],
+    ['1.2.3', 'unset'],
+  ])('leaves the version flag out from %s to %s', (from, to) => {
+    mount(`tools:\n  flutter: ${from}\nworkflows:\n  primary: {}\n`);
+    editYaml(`tools:\n  flutter: ${to}\nworkflows:\n  primary: {}\n`);
+    save();
+
+    expect(events()).toHaveLength(1);
+    expect(events()[0]).not.toHaveProperty('is_tool_version_changed');
+  });
+
   it('records nothing for a YAML edit that reads the same', () => {
     mount('tools:\n  nodejs: "22:latest"\nworkflows:\n  primary: {}\n');
     editYaml('tools:\n  nodejs: "22:Latest "\nworkflows:\n  primary: {}\n');

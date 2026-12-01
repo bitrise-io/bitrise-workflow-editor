@@ -138,17 +138,18 @@ function describeVersion(value: string): VersionProperties {
 }
 
 /**
- * What an update changed. The preference flag is sent only when both sides have the preference,
- * otherwise the strategy change already says it.
+ * What an update changed. The version and preference flags are sent only when both sides have that
+ * value, otherwise the strategy change already says it.
  */
 function describeUpdate(before: VersionProperties, after: VersionProperties) {
+  const hasVersion = before.tool_version !== undefined && after.tool_version !== undefined;
   const hasPreference =
     before.is_installed_version_preferred !== undefined && after.is_installed_version_preferred !== undefined;
 
   return {
     previous_tool_version_strategy: before.tool_version_strategy,
     is_tool_version_strategy_changed: before.tool_version_strategy !== after.tool_version_strategy,
-    is_tool_version_changed: before.tool_version !== after.tool_version,
+    ...(hasVersion && { is_tool_version_changed: before.tool_version !== after.tool_version }),
     ...(hasPreference && {
       is_installed_version_preference_changed:
         before.is_installed_version_preferred !== after.is_installed_version_preferred,
