@@ -29,7 +29,8 @@ const build = (cwd, name) => {
     VITE_PLAYGROUND: 'true',
   });
   const out = resolve(OUT, name);
-  cpSync(resolve(cwd, 'build'), resolve(out, version), { recursive: true });
+  // Source maps would only double the upload.
+  cpSync(resolve(cwd, 'build'), resolve(out, version), { recursive: true, filter: (src) => !src.endsWith('.map') });
   cpSync(resolve(cwd, 'node_modules/msw/lib/mockServiceWorker.js'), resolve(out, version, 'mockServiceWorker.js'));
   // A static host can't redirect, so current/ moves the page to the versioned path the build expects.
   mkdirSync(resolve(out, 'current'), { recursive: true });
