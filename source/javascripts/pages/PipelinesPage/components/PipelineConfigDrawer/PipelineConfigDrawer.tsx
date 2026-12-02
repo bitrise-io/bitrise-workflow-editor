@@ -1,6 +1,7 @@
 import { BitkitButton, BitkitTabs, IconSparkleFilled } from '@bitrise/bitkit-v2';
 import { Box } from '@chakra-ui/react/box';
 
+import LabelTooltip from '@/components/LabelTooltip';
 import FloatingDrawer, {
   FloatingDrawerBody,
   FloatingDrawerCloseButton,
@@ -10,15 +11,17 @@ import FloatingDrawer, {
   FloatingDrawerTitle,
 } from '@/components/unified-editor/FloatingDrawer/FloatingDrawer';
 import useAIButton from '@/hooks/useAIButton';
+import { PipelineConfigTab } from '@/pages/PipelinesPage/PipelinesPage.store';
 
 import PropertiesTab from './tabs/PropertiesTab';
 import TriggersTab from './tabs/TriggersTab';
 
 type Props = Omit<FloatingDrawerProps, 'children'> & {
   pipelineId: string;
+  initialTab?: PipelineConfigTab;
 };
 
-const PipelineConfigDrawer = ({ pipelineId, ...props }: Props) => {
+const PipelineConfigDrawer = ({ pipelineId, initialTab, ...props }: Props) => {
   const {
     isVisible: isAIButtonVisible,
     tooltipLabel,
@@ -31,7 +34,7 @@ const PipelineConfigDrawer = ({ pipelineId, ...props }: Props) => {
   }
 
   return (
-    <BitkitTabs.Root defaultValue="properties">
+    <BitkitTabs.Root defaultValue={initialTab ?? 'properties'}>
       <FloatingDrawer {...props}>
         <FloatingDrawerContent>
           <FloatingDrawerCloseButton />
@@ -39,16 +42,17 @@ const PipelineConfigDrawer = ({ pipelineId, ...props }: Props) => {
             <Box display="flex" gap="16">
               <FloatingDrawerTitle>{pipelineId}</FloatingDrawerTitle>
               {isAIButtonVisible && (
-                <BitkitButton
-                  state={isAIButtonDisabled ? 'disabled' : undefined}
-                  disabledReason={tooltipLabel}
-                  icon={IconSparkleFilled}
-                  size="sm"
-                  variant="ai-secondary"
-                  onClick={onAIButtonClick}
-                >
-                  Explain
-                </BitkitButton>
+                <LabelTooltip text={tooltipLabel ?? ''} disabled={!tooltipLabel}>
+                  <BitkitButton
+                    state={isAIButtonDisabled ? 'disabled' : undefined}
+                    icon={IconSparkleFilled}
+                    size="sm"
+                    variant="ai-secondary"
+                    onClick={onAIButtonClick}
+                  >
+                    Explain
+                  </BitkitButton>
+                </LabelTooltip>
               )}
             </Box>
             <BitkitTabs.List marginBlockStart="16" data-clarity-unmask="true">

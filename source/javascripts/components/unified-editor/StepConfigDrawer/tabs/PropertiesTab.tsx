@@ -45,12 +45,13 @@ const StepVersion = ({ variant, canChangeVersion, selectableVersions }: StepVers
   }, [data?.resolvedInfo?.normalizedVersion]);
 
   if (!canChangeVersion) {
-    return <BitkitTextInput optional label="Version" placeholder="Always latest" state="disabled" />;
+    return <BitkitTextInput size="md" optional label="Version" placeholder="Always latest" state="disabled" />;
   }
 
   if (variant === 'select') {
     return (
       <BitkitNativeSelect
+        size="md"
         value={value}
         label="Version"
         state={isReadOnlyView ? 'disabled' : undefined}
@@ -69,6 +70,7 @@ const StepVersion = ({ variant, canChangeVersion, selectableVersions }: StepVers
 
   return (
     <BitkitTextInput
+      size="md"
       optional
       label="Version"
       placeholder="Always latest"
@@ -120,6 +122,7 @@ const PropertiesTab = () => {
         </BitkitLink>
       )}
       <BitkitTextInput
+        size="md"
         optional
         label="Title"
         placeholder="Step title"

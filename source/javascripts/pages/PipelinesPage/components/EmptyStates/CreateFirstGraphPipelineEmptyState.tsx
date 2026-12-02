@@ -13,6 +13,7 @@ import { ButtonGroup } from '@chakra-ui/react/button';
 import { Card } from '@chakra-ui/react/card';
 import { Image } from '@chakra-ui/react/image';
 
+import LabelTooltip from '@/components/LabelTooltip';
 import useAIButton from '@/hooks/useAIButton';
 import { useIsReadOnlyView } from '@/hooks/useTree';
 
@@ -39,16 +40,17 @@ const CreateFirstGraphPipelineEmptyState = ({ onCreate }: Props) => {
     <Box display="flex" flexDirection={isAIButtonVisible ? 'column' : 'row'} alignItems="center" gap="24">
       <ButtonGroup gap="24">
         {isAIButtonVisible && (
-          <BitkitButton
-            state={isAIButtonDisabled ? 'disabled' : undefined}
-            disabledReason={tooltipLabel}
-            icon={IconSparkleFilled}
-            size="md"
-            variant="ai-primary"
-            onClick={onAIButtonClick}
-          >
-            Create Pipeline with AI
-          </BitkitButton>
+          <LabelTooltip text={tooltipLabel ?? ''} disabled={!tooltipLabel}>
+            <BitkitButton
+              state={isAIButtonDisabled ? 'disabled' : undefined}
+              icon={IconSparkleFilled}
+              size="md"
+              variant="ai-primary"
+              onClick={onAIButtonClick}
+            >
+              Create Pipeline with AI
+            </BitkitButton>
+          </LabelTooltip>
         )}
         <BitkitButton alignSelf={['stretch', 'center']} icon={IconPlus} size="md" onClick={onCreate}>
           Create Pipeline

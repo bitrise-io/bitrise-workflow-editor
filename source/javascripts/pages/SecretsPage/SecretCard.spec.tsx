@@ -33,6 +33,7 @@ const renderCard = (secret: Secret) =>
         onDelete={jest.fn()}
         onSave={jest.fn()}
         isKeyUsed={() => false}
+        hasActionsColumn
       />
     </BitkitProvider>,
   );

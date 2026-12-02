@@ -106,6 +106,7 @@ const MachineTypeSelector = ({
 
   return (
     <BitkitSelect
+      size="md"
       {...boxProps}
       errorText={isInvalid ? 'Invalid machine type' : undefined}
       flex="1"

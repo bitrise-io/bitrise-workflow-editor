@@ -217,6 +217,7 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
         }}
         render={({ field: { onChange, ...fieldProps } }) => (
           <BitkitTextInput
+            size="md"
             label="Unique ID"
             helperText="The unique ID is for referencing in YAML. Allowed characters: A-Za-z0-9-_."
             placeholder="e.g. node, postgres, redis"
@@ -236,6 +237,7 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
         rules={{ required: 'Image is required' }}
         render={({ field }) => (
           <BitkitTextInput
+            size="md"
             label="Image"
             helperText="For Docker Hub use the format of [name]:[version], for other registries use [registry server]/[owner]/[name]:[version]."
             placeholder="e.g. node:18-alpine, ghcr.io/your-github-user/your-private-image:v1.1"
@@ -262,6 +264,7 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
         }}
         render={({ field }) => (
           <BitkitTextInput
+            size="md"
             optional
             label="Ports"
             helperText="List of port mappings in the format of [HostPort01]:[ContainerPort01]. Separate multiple with commas."
@@ -309,6 +312,7 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
             name="userValues.credentials.server"
             render={({ field }) => (
               <BitkitTextInput
+                size="md"
                 optional
                 label="Registry server"
                 helperText="Fully qualified registry server URL to be used by docker login command."
@@ -322,14 +326,14 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
             control={control}
             name="userValues.credentials.username"
             render={({ field }) => (
-              <StepInput label="Username" isSensitive size="lg" isDisabled={readOnly} {...field} />
+              <StepInput label="Username" isSensitive size="md" isDisabled={readOnly} {...field} />
             )}
           />
           <Controller
             control={control}
             name="userValues.credentials.password"
             render={({ field }) => (
-              <StepInput label="Password" isSensitive size="lg" isDisabled={readOnly} {...field} />
+              <StepInput label="Password" isSensitive size="md" isDisabled={readOnly} {...field} />
             )}
           />
           <Separator marginBlockStart="8" />
@@ -340,6 +344,7 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
                 name={`userValues.envs.${index}.key`}
                 render={({ field: { value, ...fieldProps } }) => (
                   <BitkitTextInput
+                    size="md"
                     optional
                     label={index === 0 ? 'Environment Variables' : undefined}
                     placeholder="Key"
@@ -354,6 +359,7 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
                 name={`userValues.envs.${index}.value`}
                 render={({ field: { value, ...fieldProps } }) => (
                   <BitkitTextInput
+                    size="md"
                     optional
                     placeholder="Value"
                     width="100%"
@@ -365,7 +371,7 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
               {!readOnly && (
                 <ButtonGroup>
                   <EnvVarPopover
-                    size="lg"
+                    size="md"
                     onSelect={(envVar) =>
                       update(index, {
                         ...fields[index],
@@ -378,7 +384,7 @@ const CreateOrEditContainerDialog = (props: CreateOrEditContainerDialogProps) =>
                     icon={IconTrash}
                     isDanger
                     state={fields.length === 1 ? 'disabled' : undefined}
-                    size="lg"
+                    size="md"
                     label="Remove environment variable"
                     onClick={() => remove(index)}
                   />

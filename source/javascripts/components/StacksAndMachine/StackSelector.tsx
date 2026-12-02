@@ -3,7 +3,6 @@ import {
   BitkitIconComponent,
   BitkitLink,
   BitkitSelect,
-  BitkitTooltip,
   IconQuestionCircle,
   IconStack,
   IconUbuntu,
@@ -12,6 +11,7 @@ import {
 import { Box, type BoxProps } from '@chakra-ui/react/box';
 import { Text } from '@chakra-ui/react/text';
 
+import LabelTooltip from '@/components/LabelTooltip';
 import { StackOptionGroup } from '@/core/models/StackAndMachine';
 import { StackWithValue } from '@/core/services/StackAndMachineService';
 
@@ -43,12 +43,12 @@ const StackHelperText = ({ description, descriptionUrl }: { description?: string
 };
 
 const PreviousStackVersionTip = ({ disabled }: { disabled: boolean }) => (
-  <BitkitTooltip
+  <LabelTooltip
     disabled={disabled}
     text="Enable this option if your builds are failing after a Stack Update. Your builds will start slower while using rollback stack versions."
   >
     <IconQuestionCircle size="16" color="icon/tertiary" />
-  </BitkitTooltip>
+  </LabelTooltip>
 );
 
 const getIcon = (osId?: string): BitkitIconComponent => {
@@ -102,6 +102,7 @@ const StackSelector = ({
   return (
     <Box {...boxProps} flex="1">
       <BitkitSelect
+        size="md"
         errorText={isInvalid ? 'Invalid stack config. Select a valid stack from the list.' : undefined}
         helperText={<StackHelperText description={stack.description} descriptionUrl={stack.descriptionUrl} />}
         items={toItems(optionGroups)}
@@ -112,7 +113,7 @@ const StackSelector = ({
       />
       {/* The "?" tooltip sits inside the rollback one. Only one tooltip opens at a time, and the pointer
           reaches every enclosing trigger, so only one of the two is enabled. */}
-      <BitkitTooltip
+      <LabelTooltip
         disabled={!disableRollbackOption}
         text="Stack rollback is not available when your workspace is configured to use external hosts only."
       >
@@ -128,7 +129,7 @@ const StackSelector = ({
             onCheckedChange={({ checked }) => onChange(stack.value, checked === true)}
           />
         </Box>
-      </BitkitTooltip>
+      </LabelTooltip>
     </Box>
   );
 };

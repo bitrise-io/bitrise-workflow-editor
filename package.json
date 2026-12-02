@@ -34,7 +34,7 @@
     "start": "NODE_ENV=development MODE=CLI npm run start:base",
     "start:website": "NODE_ENV=development MODE=WEBSITE PUBLIC_URL_ROOT=\"${PUBLIC_URL_ROOT:-/workflow_editor}\" npm run start:base",
     "preview": "vite preview",
-    "build-storybook": "storybook build -c .storybook",
+    "build-storybook": "node _scripts/build-playground-editors.mjs && storybook build -c .storybook",
     "storybook": "storybook dev -p 6006",
     "test": "jest",
     "test:jest": "jest --reporters=\"default\" --reporters=\"jest-junit\"",

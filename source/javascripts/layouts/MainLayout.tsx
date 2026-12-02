@@ -1,12 +1,20 @@
 import { Box } from '@chakra-ui/react/box';
-import { useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Redirect, Router, Switch } from 'wouter';
 
+import ChunkLoadErrorBoundary from '@/components/ChunkLoadErrorBoundary';
+import Discardable from '@/components/Discardable';
+import FirstRunTour from '@/components/FirstRunTour/FirstRunTour';
 import Header from '@/components/Header';
 import LazyRoute from '@/components/LazyRoute';
 import LoadingState from '@/components/LoadingState';
 import Navigation from '@/components/Navigation';
+import FirstBuildingBlock from '@/components/Navigation/firstBuildingBlock';
+import { isToolPath } from '@/components/Navigation/lastBlock';
+import ToolPanel, { BehindToolPanelProvider } from '@/components/Navigation/ToolPanel';
+import { useCloseToolPanel, useLastBlock } from '@/components/Navigation/useOpenBuildingBlock';
 import RuntimeUtils from '@/core/utils/RuntimeUtils';
+import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
 import useHashLocation from '@/hooks/useHashLocation';
 import useHashSearch from '@/hooks/useHashSearch';
 import useMergedConfigSync from '@/hooks/useMergedConfigSync';
@@ -17,11 +25,24 @@ import { useIsConfigLoadFailed, useIsConfigLoading } from '@/layouts/ConfigLoadi
 import VisualEditorDisabledRedirect from '@/layouts/VisualEditorDisabledRedirect';
 import SecretsPage from '@/pages/SecretsPage/SecretsPage';
 import OpenFileTabs from '@/pages/YmlPage/components/OpenFileTabs/OpenFileTabs';
+import { playgroundDirection } from '@/playground/direction';
 import { paths, routes } from '@/routes';
 
+const useBehindToolPath = () => {
+  const lastBlockPath = useLastBlock((s) => (s.isYamlView ? paths.yml : s.target?.path));
+  const firstBlockPath = useBitriseYmlStore((s) => FirstBuildingBlock.firstBuildingBlock(s.yml)?.path);
+  return lastBlockPath ?? firstBlockPath ?? paths.workflows;
+};
+
+// The content area's location. While a tool is open it's the page the tool's panel opened over (the YAML page
+// or the last CI block), so that page stays mounted, unchanged, as the panel opens and closes.
+const useContentLocation = (() => {
+  const [path, navigate] = useHashLocation();
+  const behindPath = useBehindToolPath();
+  return [isToolPath(path) ? behindPath : path, navigate];
+}) as typeof useHashLocation;
+
 const MainLayout = () => {
-  const [currentPath, navigate] = useHashLocation();
-  const isYmlPage = currentPath.startsWith(paths.yml);
   const isWebsiteMode = RuntimeUtils.isWebsiteMode();
 
   // Modular configs get a global file-tab strip directly under the header.
@@ -35,6 +56,31 @@ const MainLayout = () => {
   const isConfigLoading = useIsConfigLoading();
   const isConfigLoadFailed = useIsConfigLoadFailed();
 
+  // Tool pages (Env Vars, Secrets, …) open in a panel over the YAML page or the last CI block, whichever
+  // was open; closing it returns there.
+  const [currentPath, navigate] = useHashLocation();
+  const isToolPage = isToolPath(currentPath);
+  const closeToolPanel = useCloseToolPanel();
+  // The panel keeps showing the last tool while it slides away.
+  const toolRoute = isToolPage ? routes.find(({ path }) => currentPath.startsWith(path)) : undefined;
+  const [shownToolRoute, setShownToolRoute] = useState(toolRoute);
+  if (toolRoute && toolRoute !== shownToolRoute) {
+    setShownToolRoute(toolRoute);
+  }
+  const ShownTool = shownToolRoute?.component;
+  const pageRouter = (
+    <Router hook={useContentLocation} searchHook={useHashSearch}>
+      <VisualEditorDisabledRedirect>
+        <Switch>
+          {routes.map(({ path, component }) => (
+            <LazyRoute key={path} path={new RegExp(`^\\${path}`)} component={component} />
+          ))}
+          <Redirect to={paths.workflows} replace />
+        </Switch>
+      </VisualEditorDisabledRedirect>
+    </Router>
+  );
+
   // Without a config only Secrets works, so any other page the URL asks for lands there instead.
   // The query string (e.g. `?branch=`) is kept so "Try again" reloads the same branch.
   useEffect(() => {
@@ -44,8 +90,6 @@ const MainLayout = () => {
     }
   }, [isConfigLoadFailed, currentPath, navigate]);
 
-  const showSidebar = !isYmlPage || isModular;
-
   useMergedConfigSync();
   useTrackYamlAliases();
   useTrackToolSetup();
@@ -53,32 +97,44 @@ const MainLayout = () => {
   return (
     <Box height="100dvh" display="flex" flexDirection="column">
       <Header />
-      {tabsUnderHeader && <OpenFileTabs />}
-      <Box display="flex" flex="1" minHeight={0}>
-        {/* style instead of conditional unmount — keeps CI_CONFIG_RECEIVED / REQUEST_AI_DRAWER_OPEN listeners alive on the YAML page. */}
-        <Navigation style={{ display: showSidebar ? undefined : 'none' }} hidePageNav={isYmlPage && isModular} />
+      {tabsUnderHeader && (
+        <Box data-tour="file-tabs">
+          <OpenFileTabs />
+        </Box>
+      )}
+      {/* Positioned, so an open tool panel can float over the sidebar's list and the content alike. */}
+      <Box display="flex" flex="1" minHeight={0} position="relative">
+        {/* Shown on the YAML page too: there, its CI blocks jump to definitions in the editor. */}
+        <Navigation />
+        {/* Without a config there's no canvas to open a panel over: Secrets fills the content area. */}
+        {!isConfigLoading && !isConfigLoadFailed && ShownTool && (
+          <ToolPanel isOpen={isToolPage} onClose={closeToolPanel}>
+            <ChunkLoadErrorBoundary>
+              <Suspense fallback={<LoadingState />}>
+                <Discardable>
+                  <ShownTool />
+                </Discardable>
+              </Suspense>
+            </ChunkLoadErrorBoundary>
+          </ToolPanel>
+        )}
         <Box display="flex" flexDirection="column" flex="1" minWidth={0} minHeight={0}>
-          {isModular && !tabsUnderHeader && <OpenFileTabs />}
-          <Box flex="1" overflowX="hidden" overflowY="auto">
-            {isConfigLoadFailed ? (
-              <SecretsPage />
-            ) : isConfigLoading ? (
-              <LoadingState />
-            ) : (
-              <Router hook={useHashLocation} searchHook={useHashSearch}>
-                <VisualEditorDisabledRedirect>
-                  <Switch>
-                    {routes.map(({ path, component }) => (
-                      <LazyRoute key={path} path={new RegExp(`^\\${path}`)} component={component} />
-                    ))}
-                    <Redirect to={paths.workflows} replace />
-                  </Switch>
-                </VisualEditorDisabledRedirect>
-              </Router>
+          {isModular && !tabsUnderHeader && (
+            <Box data-tour="file-tabs">
+              <OpenFileTabs />
+            </Box>
+          )}
+          <Box flex="1" overflowX="hidden" overflowY="auto" position="relative" data-tour="canvas">
+            {isConfigLoadFailed && <SecretsPage />}
+            {isConfigLoading && !isConfigLoadFailed && <LoadingState isCanvas />}
+            {/* A tool page opens in a panel over the YAML or CI block you were on, which stays on screen behind it. */}
+            {!isConfigLoading && !isConfigLoadFailed && (
+              <BehindToolPanelProvider isBehind={isToolPage}>{pageRouter}</BehindToolPanelProvider>
             )}
           </Box>
         </Box>
       </Box>
+      {!isConfigLoading && playgroundDirection() === 'onboarding' && <FirstRunTour />}
     </Box>
   );
 };

@@ -25,6 +25,7 @@ const OutputVariablesTab = () => {
           <Fragment key={key}>
             <Box display="flex" flexDirection="column" gap="8">
               <BitkitTextInput
+                size="md"
                 label={opts?.title || 'Output variable'}
                 value={variable}
                 state="readOnly"

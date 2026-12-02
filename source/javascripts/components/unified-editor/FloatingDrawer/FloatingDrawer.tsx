@@ -1,13 +1,56 @@
 import { BitkitDrawer, BitkitDrawerContentProps, rem } from '@bitrise/bitkit-v2';
 import { Portal } from '@chakra-ui/react/portal';
-import { createContext, ReactNode, RefObject, useContext, useRef } from 'react';
+import { createContext, ReactNode, RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+import { isFloatingDrawerSwitch } from './drawerSwitch';
 
 type FloatingDrawerProps = {
   children: ReactNode;
   isOpen: boolean;
   onClose: () => void;
   onCloseComplete?: () => void;
-  size?: 'md' | 'lg';
+};
+
+// Every entity's drawer (Workflow, Step, Step bundle, Pipeline, …) is the same width, so moving between
+// them never resizes the panel. Pages that keep content beside a drawer reserve this much room.
+const FLOATING_DRAWER_WIDTH = 'clamp(420px, 40vw, 700px)';
+
+// The same width in pixels plus the drawer's 16px margin: how much of the page's right side an open
+// drawer covers. Below the tablet breakpoint the drawer comes up from the bottom instead, covering none.
+const floatingDrawerCoveredWidth = () =>
+  window.innerWidth < 768 ? 0 : Math.min(Math.max(420, window.innerWidth * 0.4), 700) + 16;
+
+// A click anywhere else in the editor closes the drawer. The drawer, its menus, tooltips and confirmation
+// dialogs are portalled out of #root, so clicks on them never count. The close waits for the click to do
+// its own thing first: if that opened another drawer, this one is already on its way out (they swap in
+// place) and stays out of the way. A drag to pan a canvas isn't a click.
+const useCloseOnClickOutside = (isOpen: boolean, onClose: () => void) => {
+  const isOpenRef = useRef(isOpen);
+  useLayoutEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const handleClick = (event: MouseEvent) => {
+      if (!(event.target as Element | null)?.closest('#root')) {
+        return;
+      }
+      timer = setTimeout(() => {
+        if (isOpenRef.current) {
+          onClose();
+        }
+      });
+    };
+    document.addEventListener('click', handleClick, true);
+    return () => {
+      document.removeEventListener('click', handleClick, true);
+      clearTimeout(timer);
+    };
+  }, [isOpen, onClose]);
 };
 
 const FloatingDrawerContext = createContext<RefObject<HTMLDivElement> | undefined>(undefined);
@@ -15,12 +58,13 @@ const FloatingDrawerContext = createContext<RefObject<HTMLDivElement> | undefine
 /**
  * A non-modal floating drawer: the canvas and the page header stay usable while it is open, so
  * selecting another Step or saving does not need the drawer closed first. That is why it has no
- * backdrop and starts below the 72px page header.
+ * backdrop and starts below the page header.
  * Opening it focuses the panel itself (or a field inside that took focus on mount) rather than its
  * first button, the close button.
  */
-const FloatingDrawer = ({ children, isOpen, onClose, onCloseComplete, size = 'md' }: FloatingDrawerProps) => {
+const FloatingDrawer = ({ children, isOpen, onClose, onCloseComplete }: FloatingDrawerProps) => {
   const contentRef = useRef<HTMLDivElement>(null);
+  useCloseOnClickOutside(isOpen, onClose);
 
   // The dialog listens for Escape on the document before anything inside sees the key, so an Escape
   // that closes Monaco's suggestions would close the drawer too. For a key from an editor, close only
@@ -50,7 +94,6 @@ const FloatingDrawer = ({ children, isOpen, onClose, onCloseComplete, size = 'md
       preventScroll={false}
       closeOnInteractOutside={false}
       open={isOpen}
-      size={size}
       variant="floating"
       initialFocusEl={() => {
         const { activeElement } = document;
@@ -68,7 +111,8 @@ const FloatingDrawer = ({ children, isOpen, onClose, onCloseComplete, size = 'md
       }}
     >
       <Portal>
-        <BitkitDrawer.Positioner paddingBlockStart={rem(72)}>
+        {/* 8px higher than the tab line's top edge, so the drawer reads as floating above the page. */}
+        <BitkitDrawer.Positioner paddingBlockStart={rem(64)} paddingInlineEnd="16" paddingBlockEnd="16">
           <FloatingDrawerContext.Provider value={contentRef}>{children}</FloatingDrawerContext.Provider>
         </BitkitDrawer.Positioner>
       </Portal>
@@ -78,7 +122,18 @@ const FloatingDrawer = ({ children, isOpen, onClose, onCloseComplete, size = 'md
 
 const FloatingDrawerContent = (props: BitkitDrawerContentProps) => {
   const contentRef = useContext(FloatingDrawerContext);
-  return <BitkitDrawer.Content ref={contentRef} {...props} />;
+  // Decided once, on mount: a drawer that replaces another appears in place.
+  const [isSwappedIn] = useState(isFloatingDrawerSwitch);
+  return (
+    <BitkitDrawer.Content
+      ref={contentRef}
+      width={{ tablet: FLOATING_DRAWER_WIDTH }}
+      minWidth="min(100%, 420px)"
+      maxWidth="100%"
+      _open={isSwappedIn ? { animationDuration: '0s' } : undefined}
+      {...props}
+    />
+  );
 };
 
 const FloatingDrawerBody = BitkitDrawer.Body;
@@ -87,9 +142,11 @@ const FloatingDrawerHeader = BitkitDrawer.Header;
 const FloatingDrawerTitle = BitkitDrawer.Title;
 
 export {
+  FLOATING_DRAWER_WIDTH,
   FloatingDrawerBody,
   FloatingDrawerCloseButton,
   FloatingDrawerContent,
+  floatingDrawerCoveredWidth,
   FloatingDrawerHeader,
   FloatingDrawerProps,
   FloatingDrawerTitle,

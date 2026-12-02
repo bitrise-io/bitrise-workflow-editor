@@ -1,8 +1,9 @@
-import { BitkitCheckbox, BitkitControlButton, BitkitTable, BitkitTooltip, IconMinusCircle } from '@bitrise/bitkit-v2';
+import { BitkitCheckbox, BitkitControlButton, BitkitTable, IconMinusCircle } from '@bitrise/bitkit-v2';
 import { Box } from '@chakra-ui/react/box';
 import { Text } from '@chakra-ui/react/text';
 
 import CrossFileJumpButton from '@/components/JumpToDefinitionLink/CrossFileJumpButton';
+import LabelTooltip from '@/components/LabelTooltip';
 import { segmentTrack } from '@/core/analytics/SegmentBaseTracking';
 import { Container, ContainerReference } from '@/core/models/Container';
 import GlobalProps from '@/core/utils/GlobalProps';
@@ -53,7 +54,7 @@ const ContainerCardItem = (props: ContainerCardItemProps) => {
         </Text>
       </BitkitTable.Cell>
       <BitkitTable.Cell>
-        <BitkitTooltip disabled={!isDisabled} text="Edit containers in the Step bundle definition.">
+        <LabelTooltip text="Edit containers in the Step bundle definition." disabled={!isDisabled}>
           <Box display="inline-block">
             <BitkitCheckbox
               labelText="Recreate container"
@@ -64,7 +65,7 @@ const ContainerCardItem = (props: ContainerCardItemProps) => {
               state={isDisabled || isReadOnlyView ? 'disabled' : undefined}
             />
           </Box>
-        </BitkitTooltip>
+        </LabelTooltip>
       </BitkitTable.Cell>
       <BitkitTable.Cell>
         <Box display="flex" alignItems="center" justifyContent="flex-end" gap="4">

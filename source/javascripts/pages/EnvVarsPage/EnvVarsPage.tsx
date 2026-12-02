@@ -1,6 +1,8 @@
-import { BitkitHeading, BitkitTabs } from '@bitrise/bitkit-v2';
+import { BitkitTabs } from '@bitrise/bitkit-v2';
 import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
+
+import ToolPageHeading from '@/components/Navigation/ToolPageHeading';
 
 import ProjectTab from './tabs/ProjectTab';
 import WorkflowsTab from './tabs/WorkflowsTab';
@@ -12,9 +14,15 @@ const useTabs = create(
 const EnvVarsPage = () => {
   return (
     <BitkitTabs.Root {...useTabs()} lazyMount unmountOnExit>
-      <BitkitHeading padding="32" data-clarity-unmask="true">
-        Environment Variables
-      </BitkitHeading>
+      <ToolPageHeading
+        label="Environment Variables"
+        helperText={
+          <>
+            Environment Variables are available to every Step of your builds. Set them for the whole project or for a
+            single Workflow.
+          </>
+        }
+      />
       <BitkitTabs.List paddingInline="16" data-clarity-unmask="true">
         <BitkitTabs.Trigger value="project">Project</BitkitTabs.Trigger>
         <BitkitTabs.Trigger value="workflows">Workflows</BitkitTabs.Trigger>
