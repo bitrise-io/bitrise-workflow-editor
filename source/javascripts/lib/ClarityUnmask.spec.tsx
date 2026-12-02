@@ -219,6 +219,7 @@ describe('Clarity unmasking', () => {
       'components/Header.tsx': 6,
       'components/LoadingState.tsx': 1,
       'components/Navigation.tsx': 1,
+      'components/Navigation/SegmentedNavigation.tsx': 1,
       'components/Navigation/ToolPageHeading.tsx': 1,
       'components/ReadOnlyViewNotification.tsx': 1,
       'components/tabs/TabHeader.tsx': 1,
