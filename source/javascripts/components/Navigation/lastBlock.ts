@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { playgroundDirection } from '@/playground/direction';
 import { paths } from '@/routes';
 
 import FirstBuildingBlock, { BlockTarget } from './firstBuildingBlock';
@@ -26,7 +27,9 @@ export const useLastBlock = create<{ target?: BlockTarget; isYamlView?: boolean;
 
 // A raw hash location (e.g. `#!/secrets?branch=main`): its prefix, path and query.
 const LOCATION_PATTERN = /^(#?!?)([^?]*)(?:\?(.*))?$/;
-export const isToolPath = (path: string) => TOOL_PATHS.some((toolPath) => path.startsWith(toolPath));
+// In the playground's segmented-control direction tools are pages of their own, not panels.
+export const isToolPath = (path: string) =>
+  playgroundDirection() !== 'segmented' && TOOL_PATHS.some((toolPath) => path.startsWith(toolPath));
 
 /** True when a raw hash location is a tool panel open over the YAML page. */
 export function isToolOverYamlLocation(location: string) {

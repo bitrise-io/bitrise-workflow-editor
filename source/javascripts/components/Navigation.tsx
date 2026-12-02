@@ -19,6 +19,7 @@ import { startFirstRunTour } from '@/components/FirstRunTour/FirstRunTour';
 import BuildingBlocks from '@/components/Navigation/BuildingBlocks';
 import FilesPanel from '@/components/Navigation/FilesPanel';
 import FirstBuildingBlock from '@/components/Navigation/firstBuildingBlock';
+import SegmentedNavigation from '@/components/Navigation/SegmentedNavigation';
 import SidebarResizeHandle, { useSidebarWidth } from '@/components/Navigation/SidebarResizeHandle';
 import { RAIL_WIDTH } from '@/components/Navigation/ToolPanel';
 import TOOLS from '@/components/Navigation/tools';
@@ -99,7 +100,7 @@ const RailButton = ({
   />
 );
 
-const Navigation = (props: BoxProps) => {
+const RailNavigation = (props: BoxProps) => {
   const currentPage = useCurrentPage();
   const isDefaultTabRef = useRef(true);
   const { data } = useCiConfigSettings();
@@ -416,5 +417,9 @@ const Navigation = (props: BoxProps) => {
     </Box>
   );
 };
+
+// One editor build carries every direction; the playground says which one this is.
+const Navigation = (props: BoxProps) =>
+  playgroundDirection() === 'segmented' ? <SegmentedNavigation /> : <RailNavigation {...props} />;
 
 export default Navigation;

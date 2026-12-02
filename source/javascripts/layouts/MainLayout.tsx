@@ -10,8 +10,8 @@ import LazyRoute from '@/components/LazyRoute';
 import LoadingState from '@/components/LoadingState';
 import Navigation from '@/components/Navigation';
 import FirstBuildingBlock from '@/components/Navigation/firstBuildingBlock';
+import { isToolPath } from '@/components/Navigation/lastBlock';
 import ToolPanel, { BehindToolPanelProvider } from '@/components/Navigation/ToolPanel';
-import TOOLS from '@/components/Navigation/tools';
 import { useCloseToolPanel, useLastBlock } from '@/components/Navigation/useOpenBuildingBlock';
 import RuntimeUtils from '@/core/utils/RuntimeUtils';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
@@ -33,8 +33,6 @@ const useBehindToolPath = () => {
   const firstBlockPath = useBitriseYmlStore((s) => FirstBuildingBlock.firstBuildingBlock(s.yml)?.path);
   return lastBlockPath ?? firstBlockPath ?? paths.workflows;
 };
-
-const isToolPath = (path: string) => TOOLS.some((tool) => path.startsWith(tool.path));
 
 // The content area's location. While a tool is open it's the page the tool's panel opened over (the YAML page
 // or the last CI block), so that page stays mounted, unchanged, as the panel opens and closes.

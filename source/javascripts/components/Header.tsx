@@ -15,7 +15,6 @@ import { useEventListener } from 'usehooks-ts';
 
 import LabelTooltip from '@/components/LabelTooltip';
 import { isToolPath, tabLocationFor, useLastBlock } from '@/components/Navigation/lastBlock';
-import TOOLS from '@/components/Navigation/tools';
 import {
   trackConfigMergePopupShown,
   trackPushConfigChangesPopupShown,
@@ -86,7 +85,7 @@ const Header = () => {
 
   const isYmlPage = currentPage === 'yml';
   // A tool panel opened from the YAML view sits over the YAML, so the switch stays on YAML.
-  const isToolOverYaml = useLastBlock((s) => Boolean(s.isYamlView)) && TOOLS.some((tool) => tool.page === currentPage);
+  const isToolOverYaml = useLastBlock((s) => Boolean(s.isYamlView)) && isToolPath(path.split('?')[0]);
   const isYamlView = isYmlPage || isToolOverYaml;
   const editorView = isYamlView ? 'yaml' : 'visual';
 
