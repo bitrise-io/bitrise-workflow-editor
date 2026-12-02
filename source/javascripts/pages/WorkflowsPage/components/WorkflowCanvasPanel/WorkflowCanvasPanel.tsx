@@ -39,10 +39,12 @@ const DIALOGS_WITHOUT_DRAWER = [
   WorkflowsPageDialogType.CREATE_WORKFLOW,
 ];
 
-const containerProps: CardRootProps = {
+const containerProps = {
   maxWidth: rem(400),
   marginInline: 'auto',
-};
+  // The first-run tour's Workflows step points at this card.
+  'data-tour': 'workflow-card',
+} as CardRootProps;
 
 const WorkflowCanvasPanel = ({ workflowId }: Props) => {
   const hasUnsavedChanges = useYmlHasChanges();

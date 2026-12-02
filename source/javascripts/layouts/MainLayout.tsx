@@ -4,6 +4,7 @@ import { Redirect, Router, Switch } from 'wouter';
 
 import ChunkLoadErrorBoundary from '@/components/ChunkLoadErrorBoundary';
 import Discardable from '@/components/Discardable';
+import FirstRunTour from '@/components/FirstRunTour/FirstRunTour';
 import Header from '@/components/Header';
 import LazyRoute from '@/components/LazyRoute';
 import LoadingState from '@/components/LoadingState';
@@ -24,6 +25,7 @@ import { useIsConfigLoadFailed, useIsConfigLoading } from '@/layouts/ConfigLoadi
 import VisualEditorDisabledRedirect from '@/layouts/VisualEditorDisabledRedirect';
 import SecretsPage from '@/pages/SecretsPage/SecretsPage';
 import OpenFileTabs from '@/pages/YmlPage/components/OpenFileTabs/OpenFileTabs';
+import { playgroundDirection } from '@/playground/direction';
 import { paths, routes } from '@/routes';
 
 const useBehindToolPath = () => {
@@ -97,7 +99,11 @@ const MainLayout = () => {
   return (
     <Box height="100dvh" display="flex" flexDirection="column">
       <Header />
-      {tabsUnderHeader && <OpenFileTabs />}
+      {tabsUnderHeader && (
+        <Box data-tour="file-tabs">
+          <OpenFileTabs />
+        </Box>
+      )}
       {/* Positioned, so an open tool panel can float over the sidebar's list and the content alike. */}
       <Box display="flex" flex="1" minHeight={0} position="relative">
         {/* Shown on the YAML page too: there, its CI blocks jump to definitions in the editor. */}
@@ -115,8 +121,12 @@ const MainLayout = () => {
           </ToolPanel>
         )}
         <Box display="flex" flexDirection="column" flex="1" minWidth={0} minHeight={0}>
-          {isModular && !tabsUnderHeader && <OpenFileTabs />}
-          <Box flex="1" overflowX="hidden" overflowY="auto" position="relative">
+          {isModular && !tabsUnderHeader && (
+            <Box data-tour="file-tabs">
+              <OpenFileTabs />
+            </Box>
+          )}
+          <Box flex="1" overflowX="hidden" overflowY="auto" position="relative" data-tour="canvas">
             {isConfigLoadFailed && <SecretsPage />}
             {isConfigLoading && !isConfigLoadFailed && <LoadingState isCanvas />}
             {/* A tool page opens in a panel over the YAML or CI block you were on, which stays on screen behind it. */}
@@ -126,6 +136,7 @@ const MainLayout = () => {
           </Box>
         </Box>
       </Box>
+      {!isConfigLoading && playgroundDirection() === 'onboarding' && <FirstRunTour />}
     </Box>
   );
 };
