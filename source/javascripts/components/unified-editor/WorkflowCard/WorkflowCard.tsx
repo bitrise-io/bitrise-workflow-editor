@@ -1,6 +1,5 @@
 import {
   BitkitControlButton,
-  BitkitTooltip,
   IconChevronDown,
   IconChevronUp,
   IconLink,
@@ -12,18 +11,14 @@ import { Box } from '@chakra-ui/react/box';
 import { Card, CardRootProps } from '@chakra-ui/react/card';
 import { useDisclosure } from '@chakra-ui/react/hooks';
 import { Text } from '@chakra-ui/react/text';
-import { memo, PropsWithChildren, useMemo, useRef, useState } from 'react';
+import { memo, PropsWithChildren, ReactNode, useMemo, useRef, useState } from 'react';
 
 import { otherModulesLabel } from '@/components/EntityModuleProvenance';
 import CrossFileJumpButton from '@/components/JumpToDefinitionLink/CrossFileJumpButton';
+import LabelTooltip from '@/components/LabelTooltip';
 import CardCollapse from '@/components/unified-editor/WorkflowCard/components/CardCollapse';
 import PipelineService from '@/core/services/PipelineService';
-import {
-  useCrossFileEntity,
-  useIsMergedConfigSelected,
-  useIsReadOnlyView,
-  useOtherDefiningModules,
-} from '@/hooks/useTree';
+import { useCrossFileEntity, useIsMergedConfigSelected, useOtherDefiningModules } from '@/hooks/useTree';
 import useWorkflow from '@/hooks/useWorkflow';
 import useWorkflowStackName from '@/hooks/useWorkflowStackName';
 
@@ -40,6 +35,16 @@ type ContentProps = {
   parallel?: string | number;
   isCollapsable?: boolean;
   containerProps?: CardRootProps;
+  // Where the card is the page's subject, its settings are always in reach, not only on hover.
+  isEditButtonAlwaysVisible?: boolean;
+  // Keeps the header's hover actions (chain, settings, remove, jump) on screen, e.g. while the card is open and
+  // in focus.
+  areActionsVisible?: boolean;
+  // Page-level actions for that subject (e.g. Run), always visible in the header.
+  headerActions?: ReactNode;
+  // Lets the parent own the expansion (e.g. the pipeline canvas opening a node on click).
+  isExpanded?: boolean;
+  onExpandedChange?: (isExpanded: boolean) => void;
 };
 
 const WorkflowName = ({ parallel, children }: PropsWithChildren<Pick<ContentProps, 'parallel'>>) => {
@@ -66,13 +71,13 @@ const WorkflowName = ({ parallel, children }: PropsWithChildren<Pick<ContentProp
       <Text textStyle="body/md/semibold" truncate maxWidth="full">
         {children}
       </Text>
-      <BitkitTooltip text={tooltipText} wrapTrigger>
+      <LabelTooltip wrapTrigger text={tooltipText}>
         {/* Not BitkitBadge: even its xs size makes the card header taller. The overrides shrink the
             Bitkit badge recipe to fit the title line. */}
         <Badge minWidth="0" paddingBlock="0" paddingInline="4">
           {badgeContent}
         </Badge>
-      </BitkitTooltip>
+      </LabelTooltip>
     </Box>
   );
 };
@@ -83,6 +88,11 @@ const WorkflowCardContent = memo(function WorkflowCardContent({
   parallel,
   isCollapsable,
   containerProps,
+  isEditButtonAlwaysVisible,
+  headerActions,
+  isExpanded,
+  onExpandedChange,
+  areActionsVisible,
 }: ContentProps) {
   const workflowId = uses || id;
 
@@ -92,18 +102,24 @@ const WorkflowCardContent = memo(function WorkflowCardContent({
 
   const { isCrossFile, hasDefinition } = useCrossFileEntity('workflows', workflowId);
   const otherModules = useOtherDefiningModules('workflows', workflowId);
-  const isReadOnlyView = useIsReadOnlyView();
   const isMergedView = useIsMergedConfigSelected();
   const showJumpButton = otherModules.nodeIds.length > 0 || (isMergedView && hasDefinition);
-  const isGhost = isCrossFile || isReadOnlyView;
 
-  const {
-    open: isOpen,
-    onOpen,
-    onToggle,
-  } = useDisclosure({
+  const disclosure = useDisclosure({
     defaultOpen: !isCollapsable,
   });
+  const isOpen = isExpanded ?? disclosure.open;
+  const setIsOpen = (next: boolean) => {
+    if (onExpandedChange) {
+      onExpandedChange(next);
+    } else if (next) {
+      disclosure.onOpen();
+    } else {
+      disclosure.onClose();
+    }
+  };
+  const onOpen = () => setIsOpen(true);
+  const onToggle = () => setIsOpen(!isOpen);
   const { onCreateWorkflow, onChainWorkflow, onEditWorkflow, onRemoveWorkflow } = useWorkflowActions();
 
   const [isJumpPopoverOpen, setIsJumpPopoverOpen] = useState(false);
@@ -113,7 +129,6 @@ const WorkflowCardContent = memo(function WorkflowCardContent({
   const cardProps = useMemo(
     () => ({
       ...containerProps,
-      ...(isGhost && { opacity: 0.7 }),
       ...(isHighlighted
         ? {
             outline: '2px solid',
@@ -121,7 +136,7 @@ const WorkflowCardContent = memo(function WorkflowCardContent({
           }
         : {}),
     }),
-    [containerProps, isGhost, isHighlighted],
+    [containerProps, isHighlighted],
   );
 
   if (!workflow && !isCrossFile) {
@@ -167,8 +182,14 @@ const WorkflowCardContent = memo(function WorkflowCardContent({
             </Text>
           </Box>
 
-          {(onChainWorkflow || onEditWorkflow || onRemoveWorkflow || showJumpButton) && (
-            <Box display={isJumpPopoverOpen ? 'inline-flex' : 'none'} _groupHover={{ display: 'inline-flex' }}>
+          {(onChainWorkflow ||
+            (onEditWorkflow && !isEditButtonAlwaysVisible) ||
+            onRemoveWorkflow ||
+            showJumpButton) && (
+            <Box
+              display={areActionsVisible || isJumpPopoverOpen ? 'inline-flex' : 'none'}
+              _groupHover={{ display: 'inline-flex' }}
+            >
               {/* Chaining writes into the definition — hidden for cross-file refs (another file). */}
               {onChainWorkflow && !isCrossFile && (
                 <BitkitControlButton
@@ -188,7 +209,7 @@ const WorkflowCardContent = memo(function WorkflowCardContent({
                 // a workflow defined here and elsewhere are reachable.
                 <CrossFileJumpButton kind="workflows" id={workflowId} onOpenChange={setIsJumpPopoverOpen} />
               )}
-              {onEditWorkflow && (
+              {onEditWorkflow && !isEditButtonAlwaysVisible && (
                 <BitkitControlButton
                   size="xs"
                   icon={IconSettings}
@@ -206,6 +227,15 @@ const WorkflowCardContent = memo(function WorkflowCardContent({
                 />
               )}
             </Box>
+          )}
+          {headerActions}
+          {onEditWorkflow && isEditButtonAlwaysVisible && (
+            <BitkitControlButton
+              size="xs"
+              icon={IconSettings}
+              label="Edit Workflow"
+              onClick={() => onEditWorkflow(id)}
+            />
           )}
         </Box>
 
@@ -236,6 +266,7 @@ const WorkflowCardContent = memo(function WorkflowCardContent({
 type Selection = {
   selectedStepIndices?: number[];
   selectionParent?: SelectionParent;
+  isAddingStep?: boolean;
 };
 type Props = ContentProps & WorkflowActions & StepActions & Selection;
 
@@ -245,17 +276,33 @@ const WorkflowCard = ({
   parallel,
   isCollapsable,
   containerProps,
+  isEditButtonAlwaysVisible,
+  headerActions,
+  isExpanded,
+  onExpandedChange,
+  areActionsVisible,
   selectedStepIndices = [],
   selectionParent,
+  isAddingStep,
   ...actions
 }: Props) => (
-  <WorkflowCardContextProvider selectedStepIndices={selectedStepIndices} selectionParent={selectionParent} {...actions}>
+  <WorkflowCardContextProvider
+    selectedStepIndices={selectedStepIndices}
+    selectionParent={selectionParent}
+    isAddingStep={isAddingStep}
+    {...actions}
+  >
     <WorkflowCardContent
       id={id}
       uses={uses}
       parallel={parallel}
       isCollapsable={isCollapsable}
       containerProps={containerProps}
+      isEditButtonAlwaysVisible={isEditButtonAlwaysVisible}
+      headerActions={headerActions}
+      isExpanded={isExpanded}
+      onExpandedChange={onExpandedChange}
+      areActionsVisible={areActionsVisible}
     />
   </WorkflowCardContextProvider>
 );

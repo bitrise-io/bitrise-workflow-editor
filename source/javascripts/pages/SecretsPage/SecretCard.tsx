@@ -2,20 +2,20 @@ import {
   BitkitBadge,
   BitkitButton,
   BitkitCheckbox,
+  BitkitControlButton,
   BitkitDialog,
   BitkitIconButton,
   BitkitTextArea,
   BitkitTextInput,
   BitkitToggletip,
+  IconDollar,
   IconEye,
   IconEyeSlash,
   IconLock,
   IconMinusCircle,
   IconPencil,
-  rem,
 } from '@bitrise/bitkit-v2';
-import { Box } from '@chakra-ui/react/box';
-import { Card } from '@chakra-ui/react/card';
+import { Box, BoxProps } from '@chakra-ui/react/box';
 import { Skeleton } from '@chakra-ui/react/skeleton';
 import { Text } from '@chakra-ui/react/text';
 import { useMemo, useState } from 'react';
@@ -24,8 +24,24 @@ import { Controller, useForm } from 'react-hook-form';
 import { Secret } from '@/core/models/Secret';
 import useFeatureFlag from '@/hooks/useFeatureFlag';
 import { useSecretValue, useUpsertSecret } from '@/hooks/useSecrets';
+import ignore1Password, { ignore1PasswordProps } from '@/utils/ignore1Password';
 
 import SecretErrorAlert from './SecretErrorAlert';
+
+// The Secrets tables share the Env Vars table's shape: key, "=", value, then the row's actions. A table where
+// no row has actions (e.g. only a new Secret being added) drops that column, so key and value fill the width.
+export const secretRowGrid = (hasActionsColumn: boolean): BoxProps => ({
+  display: 'grid',
+  gridTemplateColumns: hasActionsColumn
+    ? 'minmax(0, 1fr) auto minmax(0, 1fr) 88px'
+    : 'minmax(0, 1fr) auto minmax(0, 1fr)',
+  columnGap: '8',
+  paddingInlineStart: '32',
+  paddingInlineEnd: '16',
+});
+
+// Whether a Secret's row shows any action: the Shared badge, Edit / Remove, or Remove while editing a saved one.
+export const hasRowActions = (secret: Secret) => Boolean(secret.isShared || !secret.isEditing || secret.isSaved);
 
 interface SecretCardProps {
   appSlug: string;
@@ -36,10 +52,13 @@ interface SecretCardProps {
   onSave: (secret: Secret) => void;
   isKeyUsed: (key: string) => boolean;
   secretSettingsUrl?: string;
+  hasActionsColumn: boolean;
 }
 
+// One Secret as a row of the Secrets table, like an Env Var row. It edits in place: the value grows, and the
+// options and Save / Cancel open under it.
 const SecretCard = (props: SecretCardProps) => {
-  const { onEdit, onCancel, onSave, onDelete, secret, appSlug, isKeyUsed, secretSettingsUrl } = props;
+  const { onEdit, onCancel, onSave, onDelete, secret, appSlug, isKeyUsed, secretSettingsUrl, hasActionsColumn } = props;
 
   const [isShown, setIsShown] = useState(false);
   const [confirmCallback, setConfirmCallback] = useState<() => void | undefined>();
@@ -146,11 +165,16 @@ const SecretCard = (props: SecretCardProps) => {
           label="Value"
           labelHidden
           size="md"
+          autoresize
           rows={1}
+          placeholder="Enter value"
           errorText={errors.value?.message}
-          textareaProps={register('value', {
-            required: 'This field is required.',
-          })}
+          textareaProps={{
+            ...ignore1PasswordProps,
+            ...register('value', {
+              required: 'This field is required.',
+            }),
+          }}
         />
       );
     }
@@ -158,6 +182,8 @@ const SecretCard = (props: SecretCardProps) => {
       <BitkitTextInput
         optional
         size="md"
+        label="Value"
+        labelHidden
         state="readOnly"
         endElement={protectedIcon}
         endAddon={showHideButton}
@@ -167,196 +193,208 @@ const SecretCard = (props: SecretCardProps) => {
     );
   };
 
+  const flags = [
+    secret.isExpand ? 'Replace variables in inputs' : '',
+    secret.isExpose ? 'Exposed for pull requests' : '',
+    secret.isProtected && !isProtectionEnforced ? 'Protected' : '',
+  ].filter(Boolean);
+
+  const actions = () => {
+    if (secret.isShared) {
+      return (
+        <BitkitToggletip
+          text="Shared resources are managed at Workspace settings."
+          learnMoreTarget="_blank"
+          learnMoreUrl="https://docs.bitrise.io/en/bitrise-ci/getting-started/migrating-to-bitrise/migrating-from-jenkins-to-bitrise.html#environment-variables-and-secrets-on-bitrise-94446"
+          button={secretSettingsUrl ? { href: secretSettingsUrl, children: 'Go to settings' } : undefined}
+          wrapTrigger
+        >
+          <BitkitBadge>Shared</BitkitBadge>
+        </BitkitToggletip>
+      );
+    }
+    if (secret.isEditing) {
+      // A new, unsaved Secret has nothing to remove yet; Cancel discards it.
+      if (!secret.isSaved) {
+        return null;
+      }
+      return (
+        <BitkitControlButton
+          isDanger
+          size="md"
+          icon={IconMinusCircle}
+          label="Remove"
+          onClick={() => onDelete(secret.key)}
+        />
+      );
+    }
+    return (
+      <>
+        <BitkitControlButton
+          size="md"
+          icon={IconPencil}
+          label="Edit"
+          onClick={() => {
+            // Editing never reveals a protected value, and a leftover isShown would peek it as soon
+            // as another row takes over editing.
+            setIsShown(!secret.isProtected);
+            onEdit?.(secret.key);
+          }}
+        />
+        <BitkitControlButton
+          isDanger
+          size="md"
+          icon={IconMinusCircle}
+          label="Remove"
+          onClick={() => onDelete(secret.key)}
+        />
+      </>
+    );
+  };
+
   return (
-    <Card.Root marginBlockEnd="16" paddingSize="md">
-      <Card.Body>
-        <Box asChild width="100%" display="flex" gap="12" flexDirection="column">
-          <form noValidate onSubmit={handleSubmit(onFormSubmit, () => resetSave())}>
-            <Box width="100%" display="flex" gap="8">
-              <Box flexGrow="1" display="grid" gridTemplateColumns="1fr auto 1fr" gap="8" alignItems="start">
-                <BitkitTextInput
-                  optional
-                  flexGrow="1"
-                  size="md"
-                  state={secret.isSaved ? 'readOnly' : undefined}
-                  errorText={errors?.key?.message}
-                  inputProps={register('key', {
-                    pattern: {
-                      value: /^[a-zA-Z_][a-zA-Z0-9_]*$/,
-                      message: "Use only letters, digits, and underscores, and don't start with a digit.",
-                    },
-                    validate: (v) => !isKeyUsed(v) || 'This key is already used!',
-                  })}
+    <Box
+      {...secretRowGrid(hasActionsColumn)}
+      rowGap="12"
+      paddingBlock="16"
+      borderBottom="1px solid"
+      borderColor="border/minimal"
+      background="background/primary"
+      asChild
+    >
+      <form noValidate onSubmit={handleSubmit(onFormSubmit, () => resetSave())}>
+        <BitkitTextInput
+          optional
+          size="md"
+          label="Key"
+          labelHidden
+          startElement={<IconDollar size="16" />}
+          placeholder="Enter key"
+          state={secret.isSaved ? 'readOnly' : undefined}
+          errorText={errors?.key?.message}
+          inputRef={ignore1Password}
+          inputProps={register('key', {
+            pattern: {
+              value: /^[a-zA-Z_][a-zA-Z0-9_]*$/,
+              message: "Use only letters, digits, and underscores, and don't start with a digit.",
+            },
+            validate: (v) => !isKeyUsed(v) || 'This key is already used!',
+          })}
+        />
+        <Text color="text/tertiary" paddingBlockStart="8">
+          =
+        </Text>
+        {secretValueElement()}
+        {hasActionsColumn && (
+          <Box display="flex" justifyContent="flex-end" alignItems="center" gap="4" minHeight="40" alignSelf="start">
+            {actions()}
+          </Box>
+        )}
+
+        {!secret.isEditing && flags.length > 0 && (
+          <Text gridColumn="1 / 4" textStyle="body/sm/regular" color="text/secondary">
+            {flags.join(' • ')}
+          </Text>
+        )}
+
+        {secret.isEditing && (
+          <Box gridColumn="1 / 4" display="flex" flexDirection="column" gap="12" paddingBlockStart="4">
+            <Controller
+              control={control}
+              name="isExpand"
+              render={({ field }) => (
+                <BitkitCheckbox
+                  labelText="Replace variables in inputs"
+                  helperText="Enable this if you want to replace Env Vars in your input with the assigned value."
+                  checked={!!field.value}
+                  name={field.name}
+                  state={secret.isProtected ? 'readOnly' : undefined}
+                  onCheckedChange={({ checked }) => field.onChange(checked === true)}
                 />
-                <Box as="span" lineHeight={rem(40)}>
-                  =
-                </Box>
-                {secretValueElement()}
-              </Box>
-              {secret.isShared ? (
-                <Box width={rem(88)} display="flex" alignItems="center" justifyContent="center">
-                  <BitkitToggletip
-                    text="Shared resources are managed at Workspace settings."
-                    learnMoreTarget="_blank"
-                    learnMoreUrl="https://docs.bitrise.io/en/bitrise-ci/getting-started/migrating-to-bitrise/migrating-from-jenkins-to-bitrise.html#environment-variables-and-secrets-on-bitrise-94446"
-                    button={
-                      secretSettingsUrl
-                        ? {
-                            href: secretSettingsUrl,
-                            children: 'Go to settings',
-                          }
-                        : undefined
-                    }
-                    wrapTrigger
-                  >
-                    <BitkitBadge>Shared</BitkitBadge>
-                  </BitkitToggletip>
-                </Box>
-              ) : (
-                <>
-                  {!secret.isEditing && (
-                    <Box display="flex">
-                      <BitkitIconButton
-                        icon={IconPencil}
-                        label="Edit secret"
-                        size="md"
-                        variant="tertiary"
-                        marginInlineStart="8"
-                        onClick={() => {
-                          // Editing never reveals a protected value, and a leftover isShown would peek it as soon
-                          // as another card takes over editing.
-                          setIsShown(!secret.isProtected);
-                          onEdit?.(secret.key);
-                        }}
-                      />
-                      <BitkitIconButton
-                        icon={IconMinusCircle}
-                        label="Delete secret"
-                        size="md"
-                        variant="danger-tertiary"
-                        onClick={() => onDelete(secret.key)}
-                      />
-                    </Box>
-                  )}
-                </>
               )}
-            </Box>
-            {!secret.isEditing && (
-              <Text color="text/secondary">
-                {[
-                  secret.isExpand ? 'Variables are replaced in inputs' : '',
-                  secret.isExpose ? 'Exposed for pull requests' : '',
-                  secret.isProtected && !isProtectionEnforced ? 'Protected' : '',
-                ]
-                  .filter((s) => s)
-                  .join(' • ')}
-              </Text>
-            )}
-            {secret.isEditing && (
-              <Box display="flex" flexDirection="column" marginBlock="16" gap="16">
-                <Controller
-                  control={control}
-                  name="isExpand"
-                  render={({ field }) => (
-                    <BitkitCheckbox
-                      labelText="Replace variables in inputs"
-                      helperText="Enable this if you want to replace Env Vars in your input with the assigned value."
-                      checked={!!field.value}
-                      name={field.name}
-                      state={secret.isProtected ? 'readOnly' : undefined}
-                      onCheckedChange={({ checked }) => field.onChange(checked === true)}
-                    />
-                  )}
+            />
+            <Controller
+              control={control}
+              name="isExpose"
+              render={({ field }) => (
+                <BitkitCheckbox
+                  labelText="Expose for pull requests"
+                  helperText="Be careful, this is a potential security risk."
+                  checked={!!field.value}
+                  name={field.name}
+                  state={secret.isProtected ? 'readOnly' : undefined}
+                  onCheckedChange={({ checked }) => field.onChange(checked === true)}
                 />
-                <Controller
-                  control={control}
-                  name="isExpose"
-                  render={({ field }) => (
-                    <BitkitCheckbox
-                      labelText="Expose for pull requests"
-                      helperText="Be careful, this is a potential security risk."
-                      checked={!!field.value}
-                      name={field.name}
-                      state={secret.isProtected ? 'readOnly' : undefined}
-                      onCheckedChange={({ checked }) => field.onChange(checked === true)}
-                    />
-                  )}
-                />
-                {!isProtectionEnforced && (
-                  <Controller
-                    control={control}
-                    name="isProtected"
-                    render={({ field }) => (
-                      <BitkitCheckbox
-                        labelText="Protected"
-                        helperText="Value cannot be revealed or changed. Irreversible once saved. Delete to replace."
-                        checked={!!field.value}
-                        name={field.name}
-                        state={secret.isProtected ? 'readOnly' : undefined}
-                        onCheckedChange={({ checked }) => field.onChange(checked === true)}
-                      />
-                    )}
+              )}
+            />
+            {!isProtectionEnforced && (
+              <Controller
+                control={control}
+                name="isProtected"
+                render={({ field }) => (
+                  <BitkitCheckbox
+                    labelText="Protected"
+                    helperText="Value cannot be revealed or changed. Irreversible once saved. Delete to replace."
+                    checked={!!field.value}
+                    name={field.name}
+                    state={secret.isProtected ? 'readOnly' : undefined}
+                    onCheckedChange={({ checked }) => field.onChange(checked === true)}
                   />
                 )}
-                <SecretErrorAlert error={saveError} operation="save" />
-                <Box display="flex" justifyContent="space-between">
-                  <Box display="flex" gap="16">
-                    <BitkitButton
-                      type="submit"
-                      size="md"
-                      state={saveLoading ? 'loading' : !watch('key') || !watch('value') ? 'disabled' : undefined}
-                    >
-                      Save
-                    </BitkitButton>
-                    <BitkitButton onClick={onCancelClick} size="md" variant="secondary">
-                      Cancel
-                    </BitkitButton>
-                  </Box>
-                  <BitkitButton size="md" variant="danger-secondary" onClick={() => onDelete(secret.key)}>
-                    Delete secret
-                  </BitkitButton>
-                </Box>
-              </Box>
+              />
             )}
-          </form>
-        </Box>
-      </Card.Body>
+            <SecretErrorAlert error={saveError} operation="save" />
+            <Box display="flex" gap="8" paddingBlockStart="4">
+              <BitkitButton
+                type="submit"
+                size="md"
+                state={saveLoading ? 'loading' : !watch('key') || !watch('value') ? 'disabled' : undefined}
+              >
+                Save
+              </BitkitButton>
+              <BitkitButton onClick={onCancelClick} size="md" variant="secondary">
+                Cancel
+              </BitkitButton>
+            </Box>
+          </Box>
+        )}
 
-      <BitkitDialog
-        title="Save and protect Secret permanently?"
-        dismissible={false}
-        state={saveLoading ? 'loading' : undefined}
-        open={!!confirmCallback}
-        footerButtons={
-          <>
-            <BitkitButton
-              variant="secondary"
-              onClick={() => {
-                setValue('isProtected', false);
-                setConfirmCallback(undefined);
-              }}
-            >
-              Cancel
-            </BitkitButton>
-            <BitkitButton
-              variant="danger-primary"
-              state={saveLoading ? 'loading' : undefined}
-              onClick={() => {
-                confirmCallback?.();
-                setConfirmCallback(undefined);
-              }}
-            >
-              Save and protect
-            </BitkitButton>
-          </>
-        }
-      >
-        <Text>
-          Making a Secret protected is irreversible. <br />
-          To change the value, you will need to delete this Secret Environment Variable and create a new one.
-        </Text>
-      </BitkitDialog>
-    </Card.Root>
+        <BitkitDialog
+          title="Save and protect Secret permanently?"
+          dismissible={false}
+          state={saveLoading ? 'loading' : undefined}
+          open={!!confirmCallback}
+          footerButtons={
+            <>
+              <BitkitButton
+                variant="secondary"
+                onClick={() => {
+                  setValue('isProtected', false);
+                  setConfirmCallback(undefined);
+                }}
+              >
+                Cancel
+              </BitkitButton>
+              <BitkitButton
+                variant="danger-primary"
+                state={saveLoading ? 'loading' : undefined}
+                onClick={() => {
+                  confirmCallback?.();
+                  setConfirmCallback(undefined);
+                }}
+              >
+                Save and protect
+              </BitkitButton>
+            </>
+          }
+        >
+          <Text>
+            Making a Secret protected is irreversible. <br />
+            To change the value, you will need to delete this Secret Environment Variable and create a new one.
+          </Text>
+        </BitkitDialog>
+      </form>
+    </Box>
   );
 };
 

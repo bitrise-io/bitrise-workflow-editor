@@ -23,12 +23,7 @@ import SortablePlaceholder from '@/components/SortablePlaceholder/SortablePlaceh
 import { ChainedWorkflowPlacement as Placement } from '@/core/models/Workflow';
 import WorkflowService from '@/core/services/WorkflowService';
 import useDependantWorkflows from '@/hooks/useDependantWorkflows';
-import {
-  useCrossFileEntity,
-  useIsMergedConfigSelected,
-  useIsReadOnlyView,
-  useOtherDefiningModules,
-} from '@/hooks/useTree';
+import { useCrossFileEntity, useIsMergedConfigSelected, useOtherDefiningModules } from '@/hooks/useTree';
 import useWorkflow from '@/hooks/useWorkflow';
 
 import { useSelection, useWorkflowActions } from '../contexts/WorkflowCardContext';
@@ -54,11 +49,8 @@ const ChainedWorkflowCard = ({ id, index, uniqueId, placement, isSortable, isDra
   const workflow = useWorkflow(id, (s) => (s?.id ? { title: s.userValues.title } : undefined));
   const { isCrossFile, hasDefinition } = useCrossFileEntity('workflows', id);
   const otherModules = useOtherDefiningModules('workflows', id);
-  const isReadOnlyView = useIsReadOnlyView();
   const isMergedView = useIsMergedConfigSelected();
   const showJumpButton = otherModules.nodeIds.length > 0 || (isMergedView && hasDefinition);
-  const isGhost = isCrossFile || isReadOnlyView;
-  const isFaded = isCrossFile && !isReadOnlyView;
   const { isSelected } = useSelection();
   const dependants = useDependantWorkflows({ workflowId: id });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -96,15 +88,14 @@ const ChainedWorkflowCard = ({ id, index, uniqueId, placement, isSortable, isDra
   const cardProps = useMemo(() => {
     const common: CardRootProps = {
       width: 'full',
-      elevation: isGhost || Boolean(isDragging),
-      opacity: isFaded ? 0.7 : undefined,
+      elevation: Boolean(isDragging),
     };
 
     return {
       ...common,
       ...(isHighlighted ? { outline: '2px solid', outlineColor: 'border/selected' } : {}),
     };
-  }, [isDragging, isHighlighted, isGhost, isFaded]);
+  }, [isDragging, isHighlighted]);
 
   const buttonGroup = useMemo(() => {
     if (

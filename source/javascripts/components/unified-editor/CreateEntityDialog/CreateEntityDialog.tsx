@@ -118,6 +118,7 @@ const CreateEntityDialog = <T,>({
       }
     >
       <BitkitTextInput
+        size="md"
         label="ID"
         placeholder={`${entityName} ID`}
         inputRef={idInputRef}
@@ -133,6 +134,7 @@ const CreateEntityDialog = <T,>({
       />
       {extraInputs?.includes('title') && (
         <BitkitTextInput
+          size="md"
           optional
           label="Title"
           placeholder={`${entityName} Title`}
@@ -141,12 +143,15 @@ const CreateEntityDialog = <T,>({
           inputProps={register('title')}
         />
       )}
-      <BitkitNativeSelect label="Based on" optional {...register('baseEntityId')}>
-        <option key="" value="">
-          An empty {entityName}
-        </option>
-        <Options<T> baseEntities={baseEntities} />
-      </BitkitNativeSelect>
+      {/* Nothing to base it on (e.g. an empty Workflow): no picker. */}
+      {baseEntities.some(({ ids }) => ids.length > 0) && (
+        <BitkitNativeSelect size="md" label="Based on" optional {...register('baseEntityId')}>
+          <option key="" value="">
+            An empty {entityName}
+          </option>
+          <Options<T> baseEntities={baseEntities} />
+        </BitkitNativeSelect>
+      )}
     </BitkitFormDialog>
   );
 };

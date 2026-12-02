@@ -135,7 +135,7 @@ const StepBundleInputsDialog = (props: StepBundleInputsDialogProps) => {
       </Box>
       <BitkitCollapsible collapsedHeight="0px" openLabel="Show more options" closedLabel="Show less options">
         <Box display="flex" flexDirection="column" gap="16">
-          <BitkitTextInput optional label="Summary" inputProps={register('opts.summary')} />
+          <BitkitTextInput size="md" optional label="Summary" inputProps={register('opts.summary')} />
           <BitkitTextArea
             optional
             label="Value options"
@@ -149,7 +149,7 @@ const StepBundleInputsDialog = (props: StepBundleInputsDialogProps) => {
               },
             }}
           />
-          <BitkitTextInput optional label="Category" inputProps={register('opts.category')} />
+          <BitkitTextInput size="md" optional label="Category" inputProps={register('opts.category')} />
           <BitkitTextArea optional label="Description" textareaProps={register('opts.description')} />
           <Controller
             control={control}

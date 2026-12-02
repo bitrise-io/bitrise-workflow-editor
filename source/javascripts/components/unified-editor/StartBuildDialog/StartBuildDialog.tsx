@@ -77,6 +77,7 @@ const StartBuildDialog = ({ isOpen, onClose, onCloseComplete, pipelineId, workfl
       }
     >
       <BitkitTextInput
+        size="md"
         label="Branch"
         placeholder="your-branch"
         state={isPending ? 'disabled' : undefined}

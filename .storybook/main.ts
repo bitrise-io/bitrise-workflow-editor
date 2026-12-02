@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/naming-convention */
 import type { StorybookConfig } from '@storybook/react-vite';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import YAML from 'yaml';
@@ -42,6 +42,10 @@ const config: StorybookConfig = {
       from: './public',
       to: '/',
     },
+    // Only on the design/playground PR: the editor builds the Monolith playground frames (_scripts/build-playground-editors.mjs).
+    ...(existsSync(path.resolve(__dirname, '../storybook-playground-editors'))
+      ? [{ from: '../storybook-playground-editors', to: '/' }]
+      : []),
   ],
   previewHead: (head) => `
     ${head}

@@ -33,8 +33,3 @@ export const ModularConfigManyModules: Story = {
     initializeModularConfig({ root: LARGE_MODULAR_ROOT, branch: 'main', commitSha: LARGE_MODULAR_ROOT.commitSha });
   },
 };
-
-export const ModularConfigYamlView: Story = {
-  ...ModularConfig,
-  args: { hidePageNav: true },
-};

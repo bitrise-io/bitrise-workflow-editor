@@ -1,24 +1,18 @@
-import {
-  BitkitAlert,
-  BitkitButton,
-  BitkitDialog,
-  BitkitEmptyState,
-  BitkitHeading,
-  BitkitLink,
-  IconLock,
-  IconPlusCircle,
-} from '@bitrise/bitkit-v2';
+import { BitkitAlert, BitkitButton, BitkitDialog, BitkitLink, IconPlus } from '@bitrise/bitkit-v2';
 import { Box } from '@chakra-ui/react/box';
+import { Card } from '@chakra-ui/react/card';
 import { Text } from '@chakra-ui/react/text';
 import { useCallback, useEffect, useState } from 'react';
 
+import ToolPageHeading from '@/components/Navigation/ToolPageHeading';
+import TabHeader from '@/components/tabs/TabHeader';
 import { Secret } from '@/core/models/Secret';
 import GlobalProps from '@/core/utils/GlobalProps';
 import PageProps from '@/core/utils/PageProps';
 import useFeatureFlag from '@/hooks/useFeatureFlag';
 import { useDeleteSecret, useSecrets } from '@/hooks/useSecrets';
 
-import SecretCard from './SecretCard';
+import SecretCard, { hasRowActions, secretRowGrid } from './SecretCard';
 import SecretErrorAlert from './SecretErrorAlert';
 
 const SecretsPage = () => {
@@ -110,151 +104,179 @@ const SecretsPage = () => {
     ]);
   }, []);
 
-  const sharedSecretsBlock = () => {
-    if (!sharedSecretsAvailable) {
-      return (
-        <BitkitLink
-          display="inline-block"
-          marginBlockStart="8"
-          marginBlockEnd="24"
-          colorVariant="purple"
-          textStyle="body/md/regular"
-          href={planSelectorPath}
-        >
-          Upgrade your plan
+  const tableHeader = (hasActionsColumn: boolean) => (
+    <Box
+      as="header"
+      {...secretRowGrid(hasActionsColumn)}
+      height="48"
+      alignItems="center"
+      textStyle="heading/h5"
+      borderBottom="1px solid"
+      borderColor="border/minimal"
+      data-clarity-unmask="true"
+    >
+      <Text as="span">Key</Text>
+      <span />
+      <Text as="span">Value</Text>
+    </Box>
+  );
+
+  const renderRow = (secret: Secret, hasActionsColumn: boolean, isKeyUsed: (key: string) => boolean) => (
+    <SecretCard
+      appSlug={appSlug}
+      key={secret.key}
+      secret={secret}
+      secretSettingsUrl={secret.isShared ? workspaceSecretsPath : undefined}
+      onEdit={handleEdit(secret.key)}
+      onCancel={handleCancel}
+      onSave={handleSave}
+      onDelete={() => setDeleteId(secret.key)}
+      isKeyUsed={isKeyUsed}
+      hasActionsColumn={hasActionsColumn}
+    />
+  );
+
+  // Shown in place of rows when a table is empty, like the Env Vars tables' empty text.
+  const emptyRow = (text: string, link?: { href: string; label: string }) => (
+    <Text
+      paddingInline="32"
+      paddingBlock="16"
+      textStyle="body/md/regular"
+      color="text/secondary"
+      borderBottom="1px solid"
+      borderColor="border/minimal"
+      data-clarity-unmask="true"
+    >
+      {text}{' '}
+      {link && (
+        <BitkitLink colorVariant="purple" href={link.href}>
+          {link.label}
         </BitkitLink>
-      );
-    }
-    return (
-      <Box marginBlock="24">
-        {workspaceSecretList.length === 0 && (
-          <BitkitEmptyState
-            headingText="Your shared secrets will appear here"
-            icon={IconLock}
-            data-clarity-unmask="true"
-            bodyText="Shared resources are managed at Workspace settings"
-          >
-            <BitkitButton size="md" variant="secondary" href={workspaceSecretsPath}>
-              Go to Settings
-            </BitkitButton>
-          </BitkitEmptyState>
-        )}
-        {workspaceSecretList.length > 0 &&
-          workspaceSecretList.map((secret) => (
-            <SecretCard
-              appSlug={appSlug}
-              key={secret.key}
-              secret={secret}
-              secretSettingsUrl={workspaceSecretsPath}
-              onEdit={handleEdit(secret.key)}
-              onCancel={handleCancel}
-              onSave={handleSave}
-              onDelete={() => setDeleteId(secret.key)}
-              isKeyUsed={(key) => appSecretList.filter((s) => s.key !== secret.key).some((s) => s.key === key)}
-            />
-          ))}
-      </Box>
-    );
-  };
+      )}
+    </Text>
+  );
+
+  const projectHasActions = appSecretList.some(hasRowActions);
+  const sharedHasActions = workspaceSecretList.some(hasRowActions);
 
   return (
-    <Box padding="32">
-      <BitkitHeading marginBlockEnd="12" data-clarity-unmask="true">
-        Secret Environment Variables
-      </BitkitHeading>
-      <Text data-clarity-unmask="true">
-        {isProtectionEnforced
-          ? 'Secrets are not shown in the bitrise.yml. They are stored encrypted, and their values cannot be revealed once saved.'
-          : 'Secrets are not shown in the bitrise.yml. They are stored encrypted, and you can prevent them from being exposed on the UI by marking them as protected.'}{' '}
-        <BitkitLink
-          colorVariant="purple"
-          href="https://docs.bitrise.io/en/bitrise-ci/getting-started/migrating-to-bitrise/migrating-from-jenkins-to-bitrise.html#environment-variables-and-secrets-on-bitrise-94446"
-          isExternal
-        >
-          Learn more
-        </BitkitLink>
-      </Text>
-      <BitkitAlert
-        variant="info"
-        marginBlock="24"
-        data-clarity-unmask="true"
-        titleText="We advise not to expose Secrets in pull requests"
-        messageText="Be careful, anyone might be able to implement a workaround and log the value of the Secrets with a pull request."
-      />
-
-      <BitkitHeading as="h4" paddingBlockEnd="8" data-clarity-unmask="true">
-        Shared Secrets
-      </BitkitHeading>
-      <Text textStyle="body/md/regular" color="text/secondary" data-clarity-unmask="true">
-        All projects have access to shared Secrets. If the same Secret is configured at a project level here, it will
-        overwrite the shared resource. {sharedSecretsAvailable || '(Available with the Enterprise plans.)'}
-      </Text>
-      {sharedSecretsBlock()}
-
-      <BitkitHeading as="h4" data-clarity-unmask="true">
-        Project level Secrets
-      </BitkitHeading>
-      <Box marginBlockStart="16" marginBlockEnd="24">
-        {appSecretList.map((secret) => (
-          <SecretCard
-            appSlug={appSlug}
-            key={secret.key}
-            secret={secret}
-            onEdit={handleEdit(secret.key)}
-            onCancel={handleCancel}
-            onSave={handleSave}
-            onDelete={() => setDeleteId(secret.key)}
-            isKeyUsed={(key) =>
-              appSecretList
-                .filter((s) => !s.isShared)
-                .filter((s) => s.key !== secret.key && !secret.isShared)
-                .some((s) => s.key === key)
-            }
-          />
-        ))}
-      </Box>
-      <BitkitButton
-        variant="secondary"
-        icon={IconPlusCircle}
-        size="md"
-        marginBottom="24"
-        onClick={onAddClick}
-        data-clarity-unmask="true"
-      >
-        Add new
-      </BitkitButton>
-
-      {/* Tagged per static child rather than on the Dialog, matching the delete workflow / delete
-          step bundle dialogs: a future body addition then stays masked until reviewed. */}
-      <BitkitDialog
-        title="Delete Secret?"
-        size="sm"
-        dismissible={false}
-        state={deleteLoading ? 'loading' : undefined}
-        open={Boolean(deleteId)}
-        footerButtons={
+    <>
+      <ToolPageHeading
+        label="Secret Environment Variables"
+        helperText={
           <>
-            <BitkitButton variant="secondary" onClick={() => setDeleteId(null)} data-clarity-unmask="true">
-              Cancel
-            </BitkitButton>
-            <BitkitButton
-              variant="danger-primary"
-              state={deleteLoading ? 'loading' : undefined}
-              onClick={() => handleDelete(deleteId)}
-              data-clarity-unmask="true"
+            {isProtectionEnforced
+              ? 'Secrets are not shown in the bitrise.yml. They are stored encrypted, and their values cannot be revealed once saved.'
+              : 'Secrets are not shown in the bitrise.yml. They are stored encrypted, and you can prevent them from being exposed on the UI by marking them as protected.'}{' '}
+            <BitkitLink
+              colorVariant="purple"
+              href="https://docs.bitrise.io/en/bitrise-ci/getting-started/migrating-to-bitrise/migrating-from-jenkins-to-bitrise.html#environment-variables-and-secrets-on-bitrise-94446"
+              isExternal
             >
-              Delete secret
-            </BitkitButton>
+              Learn more
+            </BitkitLink>
           </>
         }
-      >
-        <SecretErrorAlert error={deleteError} operation="delete" />
-        <Text data-clarity-unmask="true">
-          Make sure to delete this Secret Environment Variable only if you no longer use it in Steps. <br />
-          This action cannot be undone.
-        </Text>
-      </BitkitDialog>
-    </Box>
+      />
+      <Box paddingInline="32" paddingBlockEnd="32" display="flex" flexDirection="column" gap="32">
+        <BitkitAlert
+          variant="info"
+          data-clarity-unmask="true"
+          titleText="We advise not to expose Secrets in pull requests"
+          messageText="Be careful, anyone might be able to implement a workaround and log the value of the Secrets with a pull request."
+        />
+
+        {/* Like the Env Vars page: a section header, then one table of key = value rows. */}
+        <Box display="flex" flexDirection="column" gap="16">
+          <TabHeader
+            title="Project Secrets"
+            subtitle="Available in this project's builds. They're stored encrypted and never shown in the bitrise.yml."
+          />
+          <Card.Root as="section" elevation={false} overflow="hidden">
+            <Card.Body padding="0">
+              {tableHeader(projectHasActions)}
+              {appSecretList.length === 0 && emptyRow('No Secrets yet.')}
+              {appSecretList.map((secret) =>
+                renderRow(secret, projectHasActions, (key) =>
+                  appSecretList.filter((s) => !s.isShared && s.key !== secret.key).some((s) => s.key === key),
+                ),
+              )}
+              <Box paddingInline="16" paddingBlock="12">
+                <BitkitButton
+                  size="md"
+                  variant="tertiary"
+                  icon={IconPlus}
+                  onClick={onAddClick}
+                  data-clarity-unmask="true"
+                >
+                  Add new
+                </BitkitButton>
+              </Box>
+            </Card.Body>
+          </Card.Root>
+        </Box>
+
+        <Box display="flex" flexDirection="column" gap="16">
+          <TabHeader
+            title="Shared Secrets"
+            subtitle="All projects of the Workspace can use them. A project Secret with the same key overrides the shared one."
+          />
+          <Card.Root as="section" elevation={false} overflow="hidden">
+            <Card.Body padding="0">
+              {tableHeader(sharedHasActions)}
+              {!sharedSecretsAvailable &&
+                emptyRow('Shared Secrets are available with the Enterprise plans.', {
+                  href: planSelectorPath,
+                  label: 'Upgrade your plan',
+                })}
+              {sharedSecretsAvailable &&
+                workspaceSecretList.length === 0 &&
+                emptyRow('Shared Secrets are managed at Workspace settings and appear here.', {
+                  href: workspaceSecretsPath,
+                  label: 'Go to settings',
+                })}
+              {sharedSecretsAvailable &&
+                workspaceSecretList.map((secret) =>
+                  renderRow(secret, sharedHasActions, (key) =>
+                    appSecretList.filter((s) => s.key !== secret.key).some((s) => s.key === key),
+                  ),
+                )}
+            </Card.Body>
+          </Card.Root>
+        </Box>
+
+        {/* Tagged per static child rather than on the Dialog, matching the delete workflow / delete
+            step bundle dialogs: a future body addition then stays masked until reviewed. */}
+        <BitkitDialog
+          title="Delete Secret?"
+          size="sm"
+          dismissible={false}
+          state={deleteLoading ? 'loading' : undefined}
+          open={Boolean(deleteId)}
+          footerButtons={
+            <>
+              <BitkitButton variant="secondary" onClick={() => setDeleteId(null)} data-clarity-unmask="true">
+                Cancel
+              </BitkitButton>
+              <BitkitButton
+                variant="danger-primary"
+                state={deleteLoading ? 'loading' : undefined}
+                onClick={() => handleDelete(deleteId)}
+                data-clarity-unmask="true"
+              >
+                Delete secret
+              </BitkitButton>
+            </>
+          }
+        >
+          <SecretErrorAlert error={deleteError} operation="delete" />
+          <Text data-clarity-unmask="true">
+            Make sure to delete this Secret Environment Variable only if you no longer use it in Steps. <br />
+            This action cannot be undone.
+          </Text>
+        </BitkitDialog>
+      </Box>
+    </>
   );
 };
 

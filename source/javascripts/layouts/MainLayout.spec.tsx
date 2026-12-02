@@ -17,8 +17,8 @@ jest.mock('react-markdown', () => ({ __esModule: true, default: () => null }));
 // Only the sidebar's props are under test, so everything around it is a stub.
 jest.mock('@/components/Navigation', () => ({
   __esModule: true,
-  default: ({ style, hidePageNav }: { style?: CSSProperties; hidePageNav?: boolean }) => (
-    <nav data-testid="sidebar" data-hidden={style?.display === 'none'} data-hide-page-nav={hidePageNav} />
+  default: ({ style }: { style?: CSSProperties }) => (
+    <nav data-testid="sidebar" data-hidden={style?.display === 'none'} />
   ),
 }));
 // The content area shows the loading state here, so the router never renders.
@@ -79,32 +79,31 @@ describe('MainLayout sidebar', () => {
     (window as unknown as { env: { MODE: string } }).env = { MODE: 'CLI' };
   });
 
-  it('hides the sidebar on the YAML page of a single-file config', () => {
+  // The CI blocks in the sidebar jump to their definitions on the YAML page, so it stays there too.
+  it('shows the sidebar on the YAML page of a single-file config', () => {
     currentPathMock = '/yml';
     act(() => initializeBitriseYmlDocument({ ymlString: 'format_version: "13"\n', version: '1' }));
 
     renderLayout();
 
-    expect(sidebar().dataset.hidden).toBe('true');
+    expect(sidebar().dataset.hidden).toBe('false');
   });
 
-  it('shows the sidebar with the page navigation collapsed on the YAML page of a modular config', () => {
+  it('shows the sidebar on the YAML page of a modular config', () => {
     currentPathMock = '/yml';
     act(() => initializeModularConfig({ root: MODULAR_ROOT, branch: 'main', commitSha: SHA }));
 
     renderLayout();
 
     expect(sidebar().dataset.hidden).toBe('false');
-    expect(sidebar().dataset.hidePageNav).toBe('true');
   });
 
-  it('shows the full sidebar on a visual page of a modular config', () => {
+  it('shows the sidebar on a visual page of a modular config', () => {
     currentPathMock = '/workflows';
     act(() => initializeModularConfig({ root: MODULAR_ROOT, branch: 'main', commitSha: SHA }));
 
     renderLayout();
 
     expect(sidebar().dataset.hidden).toBe('false');
-    expect(sidebar().dataset.hidePageNav).toBe('false');
   });
 });

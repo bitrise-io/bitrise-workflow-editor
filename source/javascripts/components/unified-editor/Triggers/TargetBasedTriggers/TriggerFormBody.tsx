@@ -76,7 +76,7 @@ const TriggerFormBody = (props: Props) => {
           name="source"
           control={control}
           render={({ field }) => (
-            <BitkitNativeSelect label="Target" placeholder="Select a Pipeline or Workflow" {...field}>
+            <BitkitNativeSelect size="md" label="Target" placeholder="Select a Pipeline or Workflow" {...field}>
               {pipelines.length > 0 && (
                 <optgroup label="Pipelines">
                   {pipelines.map((p) => (

@@ -4,6 +4,7 @@ import { Text } from '@chakra-ui/react/text';
 
 import EntityModuleProvenance from '@/components/EntityModuleProvenance';
 import JumpToDefinitionLink from '@/components/JumpToDefinitionLink/JumpToDefinitionLink';
+import LabelTooltip from '@/components/LabelTooltip';
 import { FloatingDrawerTitle } from '@/components/unified-editor/FloatingDrawer/FloatingDrawer';
 import WorkflowService from '@/core/services/WorkflowService';
 import useAIButton from '@/hooks/useAIButton';
@@ -16,11 +17,12 @@ import { WorkflowConfigTab } from '../WorkflowConfig.types';
 
 type Props = {
   variant: 'panel' | 'drawer';
+  withExplain?: boolean;
   context: 'pipeline' | 'workflow';
   parentWorkflowId?: string;
 };
 
-const WorkflowConfigHeader = ({ variant, context, parentWorkflowId }: Props) => {
+const WorkflowConfigHeader = ({ variant, context, parentWorkflowId, withExplain = variant === 'panel' }: Props) => {
   const id = useWorkflowConfigId();
   const title = useWorkflowConfigContext((s) => s?.userValues?.title);
 
@@ -80,17 +82,18 @@ const WorkflowConfigHeader = ({ variant, context, parentWorkflowId }: Props) => 
             </Text>
           )}
         </div>
-        {isAIButtonVisible && variant === 'panel' && (
-          <BitkitButton
-            state={isAIButtonDisabled ? 'disabled' : undefined}
-            disabledReason={tooltipLabel}
-            icon={IconSparkleFilled}
-            size="sm"
-            variant="ai-secondary"
-            onClick={onAIButtonClick}
-          >
-            Explain
-          </BitkitButton>
+        {isAIButtonVisible && withExplain && (
+          <LabelTooltip text={tooltipLabel ?? ''} disabled={!tooltipLabel}>
+            <BitkitButton
+              state={isAIButtonDisabled ? 'disabled' : undefined}
+              icon={IconSparkleFilled}
+              size="sm"
+              variant="ai-secondary"
+              onClick={onAIButtonClick}
+            >
+              Explain
+            </BitkitButton>
+          </LabelTooltip>
         )}
       </Box>
       <BitkitTabs.List

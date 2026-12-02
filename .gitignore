@@ -31,3 +31,7 @@ ld.local.json
 
 debug-storybook.log
 /.claude/settings.local.json
+
+# design/playground: editor builds for the PR Storybook
+/storybook-playground-editors/
+/.playground-main/

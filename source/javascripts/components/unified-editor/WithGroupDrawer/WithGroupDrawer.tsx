@@ -45,6 +45,7 @@ const WithGroupDrawer = ({ workflowId, stepIndex, ...props }: Props) => {
         <FloatingDrawerBody>
           {!!container && (
             <BitkitTextInput
+              size="md"
               state="readOnly"
               label="Image"
               inputRef={ignore1Password}
@@ -53,7 +54,7 @@ const WithGroupDrawer = ({ workflowId, stepIndex, ...props }: Props) => {
             />
           )}
           {services && services.length > 0 && (
-            <BitkitTagsInput state="readOnly" label="Service" marginBlockEnd="24" value={services} />
+            <BitkitTagsInput size="md" state="readOnly" label="Service" marginBlockEnd="24" value={services} />
           )}
           <BitkitAlert
             action={{

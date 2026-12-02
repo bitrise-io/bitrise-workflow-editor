@@ -12,9 +12,10 @@ import WorkflowsList from './components/WorkflowsList';
 type Props = Omit<FloatingDrawerProps, 'children'> & {
   pipelineId: string;
   onSelectWorkflow: (id: string) => void;
+  onCreateEmptyWorkflow: VoidFunction;
 };
 
-const WorkflowSelectorDrawer = ({ pipelineId, onSelectWorkflow, ...props }: Props) => {
+const WorkflowSelectorDrawer = ({ pipelineId, onSelectWorkflow, onCreateEmptyWorkflow, ...props }: Props) => {
   return (
     <FloatingDrawer {...props}>
       <FloatingDrawerContent>
@@ -23,7 +24,11 @@ const WorkflowSelectorDrawer = ({ pipelineId, onSelectWorkflow, ...props }: Prop
           <FloatingDrawerTitle data-clarity-unmask="true">Add Workflows</FloatingDrawerTitle>
         </FloatingDrawerHeader>
         <FloatingDrawerBody display="flex" flexDirection="column" gap="12">
-          <WorkflowsList pipelineId={pipelineId} onSelectWorkflow={onSelectWorkflow} />
+          <WorkflowsList
+            pipelineId={pipelineId}
+            onSelectWorkflow={onSelectWorkflow}
+            onCreateEmptyWorkflow={onCreateEmptyWorkflow}
+          />
         </FloatingDrawerBody>
       </FloatingDrawerContent>
     </FloatingDrawer>
