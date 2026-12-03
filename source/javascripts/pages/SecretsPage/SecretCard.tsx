@@ -1,4 +1,5 @@
 import {
+  BitkitAlert,
   BitkitBadge,
   BitkitButton,
   BitkitCheckbox,
@@ -274,7 +275,11 @@ const SecretCard = (props: SecretCardProps) => {
                   render={({ field }) => (
                     <BitkitCheckbox
                       labelText="Expose for pull requests"
-                      helperText="Be careful, this is a potential security risk."
+                      helperText={
+                        isProtectionEnforced
+                          ? 'Lets pull request builds use this secret.'
+                          : 'Be careful, this is a potential security risk.'
+                      }
                       checked={!!field.value}
                       name={field.name}
                       state={secret.isProtected ? 'readOnly' : undefined}
@@ -297,6 +302,9 @@ const SecretCard = (props: SecretCardProps) => {
                       />
                     )}
                   />
+                )}
+                {isProtectionEnforced && watch('isExpose') && (
+                  <BitkitAlert variant="warning" messageText="Anyone who opens a pull request can log this value." />
                 )}
                 <SecretErrorAlert error={saveError} operation="save" />
                 <Box display="flex" justifyContent="space-between">
