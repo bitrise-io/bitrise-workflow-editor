@@ -304,7 +304,10 @@ const SecretCard = (props: SecretCardProps) => {
                   />
                 )}
                 {isProtectionEnforced && watch('isExpose') && (
-                  <BitkitAlert variant="warning" messageText="Anyone who opens a pull request can log this value." />
+                  <BitkitAlert
+                    variant="warning"
+                    messageText="Only expose this secret if you trust everyone who can open a pull request."
+                  />
                 )}
                 <SecretErrorAlert error={saveError} operation="save" />
                 <Box display="flex" justifyContent="space-between">

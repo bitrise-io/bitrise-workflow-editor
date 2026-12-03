@@ -195,7 +195,7 @@ const SecretsPage = () => {
           marginBlockEnd="24"
           data-clarity-unmask="true"
           titleText="Secrets are now write-only"
-          messageText="Secret values can't be viewed again in the UI or API. Builds still receive them, and the last four characters stay visible so you can tell secrets apart."
+          messageText="Secret values can't be viewed again in the UI or API. Builds still receive them."
           action={{ label: 'Learn more', href: 'https://bitrise.io/platform/security-center', isExternal: true }}
           dismissible
           onClose={() => setIsWriteOnlyAlertDismissed(true)}

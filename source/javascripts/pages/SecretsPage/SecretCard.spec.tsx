@@ -20,7 +20,7 @@ jest.mock('@/hooks/useSecrets', () => ({
   useUpsertSecret: () => ({ mutate: saveSecret, error: null, isPending: false, reset: jest.fn() }),
 }));
 
-const PR_WARNING = 'Anyone who opens a pull request can log this value.';
+const PR_WARNING = 'Only expose this secret if you trust everyone who can open a pull request.';
 
 const NEW_SECRET: Secret = { key: 'API_KEY', value: 'value', isExpand: false, isExpose: false, isEditing: true };
 
