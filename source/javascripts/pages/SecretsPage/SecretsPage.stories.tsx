@@ -52,6 +52,8 @@ export const SecretsProtectedPeek: Story = {
 // Add a Secret: there is no Protected option, and it saves as protected without the confirmation.
 export const SecretsEnforcedProtection: Story = {
   beforeEach() {
+    // Brings back the write-only alert after someone dismissed it here earlier.
+    localStorage.removeItem('secrets-write-only-alert-dismissed:user-1');
     set(window, 'localFeatureFlags.enforce-protected-secrets', true);
     return () => set(window, 'localFeatureFlags.enforce-protected-secrets', false);
   },

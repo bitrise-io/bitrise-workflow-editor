@@ -11,6 +11,7 @@ import {
 import { Box } from '@chakra-ui/react/box';
 import { Text } from '@chakra-ui/react/text';
 import { useCallback, useEffect, useState } from 'react';
+import { useLocalStorage } from 'usehooks-ts';
 
 import { Secret } from '@/core/models/Secret';
 import GlobalProps from '@/core/utils/GlobalProps';
@@ -28,6 +29,11 @@ const SecretsPage = () => {
   const sharedSecretsAvailable = GlobalProps.workspace()?.sharedResourcesAvailable;
 
   const isProtectionEnforced = useFeatureFlag('enforce-protected-secrets');
+  // Same key as the Monolith's workspace Secrets page, which shares this origin, so one dismissal covers both.
+  const [isWriteOnlyAlertDismissed, setIsWriteOnlyAlertDismissed] = useLocalStorage(
+    `secrets-write-only-alert-dismissed:${GlobalProps.userSlug()}`,
+    false,
+  );
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [appSecretList, setAppSecretList] = useState<Secret[]>([]);
   const [workspaceSecretList, setWorkspaceSecretList] = useState<Secret[]>([]);
@@ -162,9 +168,9 @@ const SecretsPage = () => {
       <BitkitHeading marginBlockEnd="12" data-clarity-unmask="true">
         Secret Environment Variables
       </BitkitHeading>
-      <Text data-clarity-unmask="true">
+      <Text marginBlockEnd="24" data-clarity-unmask="true">
         {isProtectionEnforced
-          ? 'Secrets are not shown in the bitrise.yml. They are stored encrypted, and their values cannot be revealed once saved.'
+          ? "Secrets store sensitive values, like API keys and passwords, for your builds. Saved values can't be viewed again."
           : 'Secrets are not shown in the bitrise.yml. They are stored encrypted, and you can prevent them from being exposed on the UI by marking them as protected.'}{' '}
         <BitkitLink
           colorVariant="purple"
@@ -174,13 +180,27 @@ const SecretsPage = () => {
           Learn more
         </BitkitLink>
       </Text>
-      <BitkitAlert
-        variant="info"
-        marginBlock="24"
-        data-clarity-unmask="true"
-        titleText="We advise not to expose Secrets in pull requests"
-        messageText="Be careful, anyone might be able to implement a workaround and log the value of the Secrets with a pull request."
-      />
+      {!isProtectionEnforced && (
+        <BitkitAlert
+          variant="info"
+          marginBlockEnd="24"
+          data-clarity-unmask="true"
+          titleText="We advise not to expose Secrets in pull requests"
+          messageText="Be careful, anyone might be able to implement a workaround and log the value of the Secrets with a pull request."
+        />
+      )}
+      {isProtectionEnforced && !isWriteOnlyAlertDismissed && (
+        <BitkitAlert
+          variant="info"
+          marginBlockEnd="24"
+          data-clarity-unmask="true"
+          titleText="Secrets are now write-only"
+          messageText="Secret values can't be viewed again in the UI or API. Builds still receive them."
+          action={{ label: 'Learn more', href: 'https://bitrise.io/platform/security-center', isExternal: true }}
+          dismissible
+          onClose={() => setIsWriteOnlyAlertDismissed(true)}
+        />
+      )}
 
       <BitkitHeading as="h4" paddingBlockEnd="8" data-clarity-unmask="true">
         Shared Secrets
