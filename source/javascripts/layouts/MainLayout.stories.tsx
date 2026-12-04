@@ -1,7 +1,9 @@
 import { Meta, StoryObj } from '@storybook/react-vite';
+import { set } from 'es-toolkit/compat';
 import { http, HttpResponse } from 'msw';
 
 import { LARGE_MODULAR_ROOT, MODULAR_ROOT } from '@/components/FileTreeViewer/FileTreeViewer.mocks';
+import { DISMISSED_STORAGE_KEY } from '@/components/GitHubAppAuthorizationRibbon';
 import { getBranches, getCiConfig } from '@/components/unified-editor/SwitchBranchDialog/SwitchBranchDialog.mswMocks';
 import type { WireTreeNode } from '@/core/api/BitriseYmlApi';
 import { getDefaultOutputs } from '@/core/api/EnvVarsApi.mswMocks';
@@ -62,6 +64,20 @@ export default {
 } as Meta<typeof MainLayout>;
 
 export const SingleFileConfig: Story = {};
+
+export const GitHubAppAuthorizationRequired: Story = {
+  beforeEach({ msw }) {
+    msw.use(getYmlSettings({ uses_repository_yml: true }));
+    set(window, 'parent.globalProps.featureFlags.account', {
+      'enable-branch-switching': true,
+      'enable-wfe-push-as-user': true,
+    });
+    set(window, 'parent.pageProps.project.gitProvider', 'github-app');
+    set(window, 'parent.pageProps.project.usesRepositoryYml', true);
+    set(window, 'parent.pageProps.user.isGitProviderAuthorized', false);
+    localStorage.removeItem(DISMISSED_STORAGE_KEY);
+  },
+};
 
 export const ModularConfig: Story = {
   beforeEach: modularConfig(),

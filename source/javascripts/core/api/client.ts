@@ -208,7 +208,7 @@ async function text(url: string, options?: ClientOpts) {
   return response.text();
 }
 
-export { ClientError, isUnauthorized };
+export { ClientError, getCsrfToken, isUnauthorized };
 export default {
   get,
   post,

@@ -70,6 +70,10 @@ declare global {
         gitProvider?: string;
         isOwnerPaying?: boolean;
         hasAnyBuild?: boolean;
+        usesRepositoryYml?: boolean;
+      };
+      user?: {
+        isGitProviderAuthorized?: boolean;
       };
       settings?: {
         ai: {

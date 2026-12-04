@@ -2,6 +2,7 @@ import { Box } from '@chakra-ui/react/box';
 import { useEffect } from 'react';
 import { Redirect, Router, Switch } from 'wouter';
 
+import GitHubAppAuthorizationRibbon from '@/components/GitHubAppAuthorizationRibbon';
 import Header from '@/components/Header';
 import LazyRoute from '@/components/LazyRoute';
 import LoadingState from '@/components/LoadingState';
@@ -53,6 +54,7 @@ const MainLayout = () => {
   return (
     <Box height="100dvh" display="flex" flexDirection="column">
       <Header />
+      <GitHubAppAuthorizationRibbon />
       {tabsUnderHeader && <OpenFileTabs />}
       <Box display="flex" flex="1" minHeight={0}>
         {/* style instead of conditional unmount — keeps CI_CONFIG_RECEIVED / REQUEST_AI_DRAWER_OPEN listeners alive on the YAML page. */}

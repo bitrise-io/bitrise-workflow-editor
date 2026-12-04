@@ -32,6 +32,7 @@ import {
   recordActiveTabLocation,
 } from '@/core/stores/BitriseYmlStore';
 import { useCiConfigExpertStore } from '@/core/stores/CiConfigExpertStore';
+import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import RuntimeUtils from '@/core/utils/RuntimeUtils';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
@@ -41,6 +42,7 @@ import { closeAIDrawer } from '@/hooks/useCloseAIDrawer';
 import useCurrentPage from '@/hooks/useCurrentPage';
 import useFeatureFlag from '@/hooks/useFeatureFlag';
 import useHashLocation from '@/hooks/useHashLocation';
+import useIsGitHubAppAuthorizationRequired from '@/hooks/useIsGitHubAppAuthorizationRequired';
 import usePushBranch, { PushBranchPayload } from '@/hooks/usePushBranch';
 import useSearchParams from '@/hooks/useSearchParams';
 import useVisualEditorNotice from '@/hooks/useVisualEditorNotice';
@@ -132,6 +134,7 @@ const Header = () => {
   const turnCount = useCiConfigExpertStore((s) => s.turnCount);
 
   const enableBranchSwitching = useFeatureFlag('enable-branch-switching');
+  const isGitHubAppAuthorizationRequired = useIsGitHubAppAuthorizationRequired();
 
   const [mergeDialogContext, setMergeDialogContext] = useState({ targetBranch: '', isNewTargetBranch: false });
   // Modular (per-file) conflict resolution: the parsed 409 plus the branch/message
@@ -219,6 +222,10 @@ const Header = () => {
     onSuccess: () => {
       closePushBranchDialog();
     },
+    onNoPushAccess: () => {
+      closePushBranchDialog();
+      openUpdateConfigDialog();
+    },
     onMergeConflict: (branch, conflict) => {
       const configBranch = bitriseYmlStore.getState().configBranch;
       trackConfigMergePopupShown(currentPage, branch, branch !== configBranch);
@@ -258,6 +265,17 @@ const Header = () => {
       }
 
       if (ciConfigSettings?.usesRepositoryYml) {
+        if (isGitHubAppAuthorizationRequired) {
+          // Still unauthorized after a round trip: the failure may be one that repeats (the GitHub account is
+          // linked to another Bitrise user), so Save offers the manual update and the ribbon keeps the retry.
+          if (GitHubAppAuthorization.hasRestoredDraft()) {
+            openUpdateConfigDialog();
+          } else {
+            GitHubAppAuthorization.start();
+          }
+          return;
+        }
+
         if (enableBranchSwitching) {
           openPushBranchDialog();
         } else {
@@ -303,6 +321,7 @@ const Header = () => {
       isWebsiteMode,
       saveConfigTree,
       appSlug,
+      isGitHubAppAuthorizationRequired,
       enableBranchSwitching,
       openPushBranchDialog,
       openUpdateConfigDialog,
