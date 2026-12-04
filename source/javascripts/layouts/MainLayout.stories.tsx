@@ -74,7 +74,7 @@ export const GitHubAppAuthorizationRequired: Story = {
     });
     set(window, 'parent.pageProps.project.gitProvider', 'github-app');
     set(window, 'parent.pageProps.project.usesRepositoryYml', true);
-    set(window, 'parent.pageProps.user.isGitProviderAuthorized', false);
+    set(window, 'parent.pageProps.user.hasGitProviderIdentity', false);
     localStorage.removeItem(DISMISSED_STORAGE_KEY);
   },
 };

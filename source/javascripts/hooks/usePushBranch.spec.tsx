@@ -11,7 +11,6 @@ import BitriseYmlApi from '@/core/api/BitriseYmlApi';
 import BranchesApi from '@/core/api/BranchesApi';
 import { ClientError } from '@/core/api/client';
 import { bitriseYmlStore, initializeBitriseYmlDocument } from '@/core/stores/BitriseYmlStore';
-import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 
 import usePushBranch from './usePushBranch';
@@ -184,44 +183,34 @@ describe('usePushBranch', () => {
       provider: { type: 'github-app' },
     });
 
+    const onGitHubAppReauthRequired = jest.fn();
+
     beforeEach(() => {
       jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(reauthError);
-      jest.spyOn(GitHubAppAuthorization, 'start').mockImplementation(() => {});
+      onGitHubAppReauthRequired.mockClear();
     });
 
-    it('sends the user through the authorization, keeping the edits', async () => {
-      const { result } = renderHook(() => usePushBranch(), { wrapper });
+    it('hands over to the caller so the user can authorize again', async () => {
+      const { result } = renderHook(() => usePushBranch({ onGitHubAppReauthRequired }), { wrapper });
 
       act(() => {
         result.current.pushBranch({ branch: 'feature', message: 'push it' });
       });
 
-      await waitFor(() => expect(GitHubAppAuthorization.start).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(onGitHubAppReauthRequired).toHaveBeenCalledTimes(1));
       expect(result.current.pushError).toBeUndefined();
-    });
-
-    it('fails the push instead of a second round trip right after one', async () => {
-      jest.spyOn(GitHubAppAuthorization, 'hasRestoredDraft').mockReturnValue(true);
-      const { result } = renderHook(() => usePushBranch(), { wrapper });
-
-      act(() => {
-        result.current.pushBranch({ branch: 'feature', message: 'push it' });
-      });
-
-      await waitFor(() => expect(result.current.pushError).toBe('Failed to push changes. Please try again.'));
-      expect(GitHubAppAuthorization.start).not.toHaveBeenCalled();
     });
 
     it('fails the push as before with pushing as the user off', async () => {
       window.localFeatureFlags = {};
-      const { result } = renderHook(() => usePushBranch(), { wrapper });
+      const { result } = renderHook(() => usePushBranch({ onGitHubAppReauthRequired }), { wrapper });
 
       act(() => {
         result.current.pushBranch({ branch: 'feature', message: 'push it' });
       });
 
       await waitFor(() => expect(result.current.pushError).toBe('Failed to push changes. Please try again.'));
-      expect(GitHubAppAuthorization.start).not.toHaveBeenCalled();
+      expect(onGitHubAppReauthRequired).not.toHaveBeenCalled();
     });
 
     it('does not send the user through the GitHub App for another provider', async () => {
@@ -232,14 +221,14 @@ describe('usePushBranch', () => {
           provider: { type: 'gitlab' },
         }),
       );
-      const { result } = renderHook(() => usePushBranch(), { wrapper });
+      const { result } = renderHook(() => usePushBranch({ onGitHubAppReauthRequired }), { wrapper });
 
       act(() => {
         result.current.pushBranch({ branch: 'feature', message: 'push it' });
       });
 
       await waitFor(() => expect(result.current.pushError).toBe('Failed to push changes. Please try again.'));
-      expect(GitHubAppAuthorization.start).not.toHaveBeenCalled();
+      expect(onGitHubAppReauthRequired).not.toHaveBeenCalled();
     });
   });
 

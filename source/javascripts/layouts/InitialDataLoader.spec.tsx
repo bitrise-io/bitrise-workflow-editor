@@ -6,7 +6,7 @@ import { ComponentType, ReactNode, StrictMode } from 'react';
 
 import { ClientError } from '@/core/api/client';
 import { GetConfigResponse, TreeNode } from '@/core/models/Tree';
-import { bitriseYmlStore, getFileYmlString, MERGED_CONFIG_NODE_ID } from '@/core/stores/BitriseYmlStore';
+import { bitriseYmlStore, MERGED_CONFIG_NODE_ID } from '@/core/stores/BitriseYmlStore';
 import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import RuntimeUtils from '@/core/utils/RuntimeUtils';
@@ -343,23 +343,6 @@ describe('InitialDataLoader', () => {
     expect(bitriseYmlStore.getState().selectedNodeId).toBe(MERGED_CONFIG_NODE_ID);
   });
 
-  it('brings back the edits kept for the GitHub authorization once their branch is loaded', () => {
-    const editedModule = 'workflows:\n  edited: {}\n';
-    sessionStorage.setItem(
-      'wfe-github-app-authorization-draft',
-      JSON.stringify({ appSlug: 'app-1', branch: 'main', commitSha: 'base', files: { module: editedModule } }),
-    );
-    // The restored module makes the merged view stale, so it is merged again.
-    getMergedConfigMock.mockResolvedValue({ mergedYml: MERGED_YML });
-    treeQuery = { data: modularConfig('main'), error: null, refetch: jest.fn() };
-
-    renderApp();
-
-    expect(getFileYmlString('module')).toBe(editedModule);
-    expect(bitriseYmlStore.getState().configCommitSha).toBe('base');
-    expect(sessionStorage.getItem('wfe-github-app-authorization-draft')).toBeNull();
-  });
-
   describe('when the page is left with unsaved changes', () => {
     const leave = () => {
       jest.spyOn(RuntimeUtils, 'isProduction').mockReturnValue(true);
@@ -376,7 +359,7 @@ describe('InitialDataLoader', () => {
       expect(leave().defaultPrevented).toBe(true);
     });
 
-    it('does not ask when leaving for the GitHub authorization, which keeps the changes', () => {
+    it('does not ask when leaving for the GitHub authorization after the changes were taken by hand', () => {
       jest.spyOn(GitHubAppAuthorization, 'isLeaving').mockReturnValue(true);
 
       expect(leave().defaultPrevented).toBe(false);

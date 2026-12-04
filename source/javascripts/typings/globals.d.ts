@@ -73,7 +73,7 @@ declare global {
         usesRepositoryYml?: boolean;
       };
       user?: {
-        isGitProviderAuthorized?: boolean;
+        hasGitProviderIdentity?: boolean;
       };
       settings?: {
         ai: {

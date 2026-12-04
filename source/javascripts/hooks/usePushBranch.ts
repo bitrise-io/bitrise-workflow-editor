@@ -17,7 +17,6 @@ import {
   getModularConfigTree,
   getYmlString,
 } from '@/core/stores/BitriseYmlStore';
-import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
 import { CI_CONFIG_TREE_QUERY_KEY } from '@/hooks/useCiConfigTree';
@@ -46,9 +45,16 @@ type UsePushBranchOptions = {
   onMergeConflict?: (branch: string, conflict?: PushBranchConflict) => void;
   /** Called when the user's own GitHub access can't push to the repository, so the edits can be saved by hand. */
   onNoPushAccess?: () => void;
+  /** Called when GitHub no longer accepts the user's GitHub App authorization, so the user can authorize again. */
+  onGitHubAppReauthRequired?: () => void;
 };
 
-function usePushBranch({ onSuccess, onMergeConflict, onNoPushAccess }: UsePushBranchOptions = {}) {
+function usePushBranch({
+  onSuccess,
+  onMergeConflict,
+  onNoPushAccess,
+  onGitHubAppReauthRequired,
+}: UsePushBranchOptions = {}) {
   const queryClient = useQueryClient();
   const appSlug = PageProps.appSlug();
   const configBranch = useBitriseYmlStore((s) => s.configBranch);
@@ -130,14 +136,13 @@ function usePushBranch({ onSuccess, onMergeConflict, onNoPushAccess }: UsePushBr
         error instanceof ClientError ? error.getResponseErrorMessage() : error.message,
       );
 
-      // Only one round trip per page load, so a failure that repeats can't send the user around in a loop.
       const isGitHubAppReauthRequired =
         isPushAsUserEnabled &&
         error instanceof ClientError &&
         error.data?.code === 'provider_reauth_required' &&
         error.data?.provider?.type === 'github-app';
-      if (isGitHubAppReauthRequired && !GitHubAppAuthorization.hasRestoredDraft()) {
-        GitHubAppAuthorization.start();
+      if (isGitHubAppReauthRequired && onGitHubAppReauthRequired) {
+        onGitHubAppReauthRequired();
         return;
       }
 

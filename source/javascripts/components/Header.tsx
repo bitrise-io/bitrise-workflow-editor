@@ -32,7 +32,6 @@ import {
   recordActiveTabLocation,
 } from '@/core/stores/BitriseYmlStore';
 import { useCiConfigExpertStore } from '@/core/stores/CiConfigExpertStore';
-import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import RuntimeUtils from '@/core/utils/RuntimeUtils';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
@@ -135,6 +134,7 @@ const Header = () => {
 
   const enableBranchSwitching = useFeatureFlag('enable-branch-switching');
   const isGitHubAppAuthorizationRequired = useIsGitHubAppAuthorizationRequired();
+  const [isGitHubAppReauthRequired, setIsGitHubAppReauthRequired] = useState(false);
 
   const [mergeDialogContext, setMergeDialogContext] = useState({ targetBranch: '', isNewTargetBranch: false });
   // Modular (per-file) conflict resolution: the parsed 409 plus the branch/message
@@ -226,6 +226,11 @@ const Header = () => {
       closePushBranchDialog();
       openUpdateConfigDialog();
     },
+    onGitHubAppReauthRequired: () => {
+      setIsGitHubAppReauthRequired(true);
+      closePushBranchDialog();
+      openUpdateConfigDialog();
+    },
     onMergeConflict: (branch, conflict) => {
       const configBranch = bitriseYmlStore.getState().configBranch;
       trackConfigMergePopupShown(currentPage, branch, branch !== configBranch);
@@ -265,18 +270,7 @@ const Header = () => {
       }
 
       if (ciConfigSettings?.usesRepositoryYml) {
-        if (isGitHubAppAuthorizationRequired) {
-          // Still unauthorized after a round trip: the failure may be one that repeats (the GitHub account is
-          // linked to another Bitrise user), so Save offers the manual update and the ribbon keeps the retry.
-          if (GitHubAppAuthorization.hasRestoredDraft()) {
-            openUpdateConfigDialog();
-          } else {
-            GitHubAppAuthorization.start();
-          }
-          return;
-        }
-
-        if (enableBranchSwitching) {
+        if (enableBranchSwitching && !isGitHubAppAuthorizationRequired) {
           openPushBranchDialog();
         } else {
           openUpdateConfigDialog();
@@ -500,7 +494,11 @@ const Header = () => {
           conflict={modularConflict.conflict}
         />
       )}
-      <UpdateConfigurationDialog isOpen={isUpdateConfigDialogOpen} onClose={closeUpdateConfigDialog} />
+      <UpdateConfigurationDialog
+        isOpen={isUpdateConfigDialogOpen}
+        onClose={closeUpdateConfigDialog}
+        offersGitHubAppAuthorization={isGitHubAppAuthorizationRequired || isGitHubAppReauthRequired}
+      />
       <PushBranchDialog
         isOpen={isPushBranchDialogOpen}
         onClose={() => {

@@ -117,7 +117,6 @@ const InitialDataLoader = ({ children }: PropsWithChildren) => {
         return;
       }
       settled = true;
-      GitHubAppAuthorization.restoreDraft();
 
       if (requestedBranch) {
         if (configBranch && configBranch === requestedBranch) {

@@ -3,9 +3,9 @@ import { useCiConfigSettings } from '@/hooks/useCiConfigSettings';
 import useFeatureFlag from '@/hooks/useFeatureFlag';
 
 /**
- * Whether saving has to send the user through GitHub first: a push goes out as the user, who hasn't
- * authorized the Bitrise GitHub App yet. A website that doesn't send `user.isGitProviderAuthorized` keeps
- * the old flow.
+ * Whether the editor can't push yet: a push goes out as the user, who hasn't authorized the Bitrise GitHub App,
+ * so Save offers the manual update instead. A website that doesn't send `user.hasGitProviderIdentity` keeps the
+ * old flow.
  */
 const useIsGitHubAppAuthorizationRequired = () => {
   const isPushAsUserEnabled = useFeatureFlag('enable-wfe-push-as-user');
@@ -18,7 +18,7 @@ const useIsGitHubAppAuthorizationRequired = () => {
     isBranchSwitchingEnabled &&
     usesRepositoryYml === true &&
     PageProps.app()?.gitProvider === 'github-app' &&
-    PageProps.user()?.isGitProviderAuthorized === false
+    PageProps.user()?.hasGitProviderIdentity === false
   );
 };
 

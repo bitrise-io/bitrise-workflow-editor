@@ -53,8 +53,8 @@ const MainLayout = () => {
 
   return (
     <Box height="100dvh" display="flex" flexDirection="column">
-      <Header />
       <GitHubAppAuthorizationRibbon />
+      <Header />
       {tabsUnderHeader && <OpenFileTabs />}
       <Box display="flex" flex="1" minHeight={0}>
         {/* style instead of conditional unmount — keeps CI_CONFIG_RECEIVED / REQUEST_AI_DRAWER_OPEN listeners alive on the YAML page. */}

@@ -16,11 +16,12 @@ const GitHubAppAuthorizationRibbon = () => {
 
   return (
     <BitkitRibbon
-      action={{ label: 'Authorize GitHub', onClick: GitHubAppAuthorization.start }}
+      action={{ label: 'Authorize GitHub', onClick: () => GitHubAppAuthorization.start() }}
       onDismiss={() => setIsDismissed(true)}
       data-clarity-unmask="true"
     >
-      Changes are pushed to GitHub under your own account. Authorize the Bitrise GitHub App to save them.
+      Authorize the Bitrise GitHub App to save straight to GitHub. The editor pushes your changes under your GitHub
+      account.
     </BitkitRibbon>
   );
 };

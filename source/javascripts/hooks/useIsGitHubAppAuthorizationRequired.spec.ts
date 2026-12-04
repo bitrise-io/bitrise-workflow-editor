@@ -22,7 +22,7 @@ function isRequired(gitProvider: string, user: ReturnType<typeof PageProps.user>
 }
 
 describe('useIsGitHubAppAuthorizationRequired', () => {
-  const unauthorizedUser = { isGitProviderAuthorized: false };
+  const unauthorizedUser = { hasGitProviderIdentity: false };
 
   beforeEach(() => {
     ciConfigSettings = { usesRepositoryYml: true };
@@ -38,7 +38,7 @@ describe('useIsGitHubAppAuthorizationRequired', () => {
   });
 
   it('is not required once the user has authorized the app', () => {
-    expect(isRequired('github-app', { isGitProviderAuthorized: true })).toBe(false);
+    expect(isRequired('github-app', { hasGitProviderIdentity: true })).toBe(false);
   });
 
   it('is not required when the website does not say whether the user has authorized the app', () => {
