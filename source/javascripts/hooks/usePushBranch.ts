@@ -20,6 +20,7 @@ import {
 import PageProps from '@/core/utils/PageProps';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
 import { CI_CONFIG_TREE_QUERY_KEY } from '@/hooks/useCiConfigTree';
+import useFeatureFlag from '@/hooks/useFeatureFlag';
 
 export type PushBranchPayload = {
   branch: string;
@@ -42,14 +43,24 @@ type UsePushBranchOptions = {
    * `undefined` and the caller falls back to the legacy whole-config merge dialog.
    */
   onMergeConflict?: (branch: string, conflict?: PushBranchConflict) => void;
+  /** Called when the user's own GitHub access can't push to the repository, so the edits can be saved by hand. */
+  onNoPushAccess?: () => void;
+  /** Called when GitHub no longer accepts the user's GitHub App authorization, so the user can authorize again. */
+  onGitHubAppReauthRequired?: () => void;
 };
 
-function usePushBranch({ onSuccess, onMergeConflict }: UsePushBranchOptions = {}) {
+function usePushBranch({
+  onSuccess,
+  onMergeConflict,
+  onNoPushAccess,
+  onGitHubAppReauthRequired,
+}: UsePushBranchOptions = {}) {
   const queryClient = useQueryClient();
   const appSlug = PageProps.appSlug();
   const configBranch = useBitriseYmlStore((s) => s.configBranch);
   const configCommitSha = useBitriseYmlStore((s) => s.configCommitSha);
   const isModular = useBitriseYmlStore((s) => Boolean(s.tree));
+  const isPushAsUserEnabled = useFeatureFlag('enable-wfe-push-as-user');
 
   const [pushError, setPushError] = useState<string | undefined>();
   const clearPushError = () => setPushError(undefined);
@@ -124,6 +135,23 @@ function usePushBranch({ onSuccess, onMergeConflict }: UsePushBranchOptions = {}
         branch,
         error instanceof ClientError ? error.getResponseErrorMessage() : error.message,
       );
+
+      const isGitHubAppReauthRequired =
+        isPushAsUserEnabled &&
+        error instanceof ClientError &&
+        error.data?.code === 'provider_reauth_required' &&
+        error.data?.provider?.type === 'github-app';
+      if (isGitHubAppReauthRequired && onGitHubAppReauthRequired) {
+        onGitHubAppReauthRequired();
+        return;
+      }
+
+      const isNoPushAccess =
+        isPushAsUserEnabled && error instanceof ClientError && error.data?.code === 'no_push_access';
+      if (isNoPushAccess && onNoPushAccess) {
+        onNoPushAccess();
+        return;
+      }
 
       if (error instanceof ClientError && error.status === 403) {
         setPushError("You don't have permission to push to this branch.");

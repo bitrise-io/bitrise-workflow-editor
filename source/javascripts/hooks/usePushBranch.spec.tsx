@@ -33,6 +33,7 @@ const wrapper = ({ children }: { children: ReactNode }) =>
 
 describe('usePushBranch', () => {
   beforeEach(() => {
+    window.localFeatureFlags = { 'enable-wfe-push-as-user': true };
     jest.spyOn(PageProps, 'appSlug').mockReturnValue('app-1');
     initializeBitriseYmlDocument({
       ymlString: yaml`format_version: "13"`,
@@ -173,6 +174,108 @@ describe('usePushBranch', () => {
 
     await waitFor(() => expect(pushSpy).toHaveBeenCalledTimes(1));
     expect(pushSpy).toHaveBeenCalledWith(expect.objectContaining({ commitSha: 'reconciled-sha' }));
+  });
+
+  describe('when GitHub no longer accepts the user authorization', () => {
+    const reauthError = new ClientError(new Error('reauth'), { status: 400 } as unknown as Response, {
+      code: 'provider_reauth_required',
+      error_msg: 'Bad credentials',
+      provider: { type: 'github-app' },
+    });
+
+    const onGitHubAppReauthRequired = jest.fn();
+
+    beforeEach(() => {
+      jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(reauthError);
+      onGitHubAppReauthRequired.mockClear();
+    });
+
+    it('hands over to the caller so the user can authorize again', async () => {
+      const { result } = renderHook(() => usePushBranch({ onGitHubAppReauthRequired }), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'feature', message: 'push it' });
+      });
+
+      await waitFor(() => expect(onGitHubAppReauthRequired).toHaveBeenCalledTimes(1));
+      expect(result.current.pushError).toBeUndefined();
+    });
+
+    it('fails the push as before with pushing as the user off', async () => {
+      window.localFeatureFlags = {};
+      const { result } = renderHook(() => usePushBranch({ onGitHubAppReauthRequired }), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'feature', message: 'push it' });
+      });
+
+      await waitFor(() => expect(result.current.pushError).toBe('Failed to push changes. Please try again.'));
+      expect(onGitHubAppReauthRequired).not.toHaveBeenCalled();
+    });
+
+    it('does not send the user through the GitHub App for another provider', async () => {
+      jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(
+        new ClientError(new Error('reauth'), { status: 400 } as unknown as Response, {
+          code: 'provider_reauth_required',
+          error_msg: 'GitLab identity is not available for user',
+          provider: { type: 'gitlab' },
+        }),
+      );
+      const { result } = renderHook(() => usePushBranch({ onGitHubAppReauthRequired }), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'feature', message: 'push it' });
+      });
+
+      await waitFor(() => expect(result.current.pushError).toBe('Failed to push changes. Please try again.'));
+      expect(onGitHubAppReauthRequired).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('when the user can not push to the repository', () => {
+    const noPushAccessError = new ClientError(new Error('forbidden'), { status: 403 } as unknown as Response, {
+      code: 'no_push_access',
+      error_msg: "You don't have push access",
+    });
+
+    beforeEach(() => {
+      jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(noPushAccessError);
+    });
+
+    it('hands over to the manual update', async () => {
+      const onNoPushAccess = jest.fn();
+      const { result } = renderHook(() => usePushBranch({ onNoPushAccess }), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'feature', message: 'push it' });
+      });
+
+      await waitFor(() => expect(onNoPushAccess).toHaveBeenCalledTimes(1));
+      expect(result.current.pushError).toBeUndefined();
+    });
+
+    it('shows the permission error as before with pushing as the user off', async () => {
+      window.localFeatureFlags = {};
+      const onNoPushAccess = jest.fn();
+      const { result } = renderHook(() => usePushBranch({ onNoPushAccess }), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'feature', message: 'push it' });
+      });
+
+      await waitFor(() => expect(result.current.pushError).toBe("You don't have permission to push to this branch."));
+      expect(onNoPushAccess).not.toHaveBeenCalled();
+    });
+
+    it('shows the permission error when the caller has no manual update', async () => {
+      const { result } = renderHook(() => usePushBranch(), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'feature', message: 'push it' });
+      });
+
+      await waitFor(() => expect(result.current.pushError).toBe("You don't have permission to push to this branch."));
+    });
   });
 
   it('does not push and does not call onSuccess when the config is not loaded', async () => {

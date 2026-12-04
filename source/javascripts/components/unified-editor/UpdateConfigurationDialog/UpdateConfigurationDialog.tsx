@@ -1,4 +1,5 @@
 import {
+  BitkitAlert,
   BitkitButton,
   BitkitControlButton,
   BitkitDialog,
@@ -17,6 +18,7 @@ import { useCopyToClipboard } from 'usehooks-ts';
 import { trackCopyYmlClicked, trackDownloadYmlClicked } from '@/core/analytics/ConfigManagementAnalytics';
 import { getFileYmlString, getYmlString } from '@/core/stores/BitriseYmlStore';
 import { downloadYml } from '@/core/utils/CommonUtils';
+import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
 import useChangedModules, { moduleCountLabel } from '@/hooks/useChangedModules';
@@ -26,6 +28,7 @@ import ChangedModulesNote from '../ChangedModulesNote/ChangedModulesNote';
 type Props = {
   isOpen: boolean;
   onClose: () => void;
+  offersGitHubAppAuthorization?: boolean;
 };
 
 type ChangedFileRow = {
@@ -34,7 +37,7 @@ type ChangedFileRow = {
   getContent: () => string;
 };
 
-const UpdateConfigurationDialog = ({ isOpen, onClose }: Props) => {
+const UpdateConfigurationDialog = ({ isOpen, onClose, offersGitHubAppAuthorization = false }: Props) => {
   const [, copyToClipboard] = useCopyToClipboard();
   const { defaultBranch, gitRepoSlug } = PageProps.app() ?? {};
   const [isCopiedOrDownloaded, setIsCopiedOrDownloaded] = useState(false);
@@ -91,6 +94,20 @@ const UpdateConfigurationDialog = ({ isOpen, onClose }: Props) => {
       onOpenChange={({ open }) => {
         if (!open) onClose();
       }}
+      footerContent={
+        offersGitHubAppAuthorization && (
+          <BitkitAlert
+            variant="info"
+            titleText="Save straight to GitHub"
+            messageText="Authorize the Bitrise GitHub App so the editor can push your changes for you. Authorizing reloads the page and you lose unsaved changes. Download or copy your changed files first."
+            action={{
+              label: 'Authorize GitHub',
+              onClick: () => GitHubAppAuthorization.start({ skipLeavePrompt: true }),
+              state: isCopiedOrDownloaded ? undefined : 'disabled',
+            }}
+          />
+        )
+      }
       footerButtons={
         <>
           <BitkitButton variant="secondary" onClick={onClose}>

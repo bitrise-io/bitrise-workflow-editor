@@ -61,6 +61,12 @@ type Story = StoryObj<typeof UpdateConfigurationDialog>;
 
 export const Default: Story = {};
 
+export const OffersGitHubAppAuthorization: Story = {
+  args: {
+    offersGitHubAppAuthorization: true,
+  },
+};
+
 export const Failed: Story = {
   beforeEach({ msw }) {
     msw.use(

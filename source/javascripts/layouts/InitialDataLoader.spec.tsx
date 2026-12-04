@@ -7,6 +7,7 @@ import { ComponentType, ReactNode, StrictMode } from 'react';
 import { ClientError } from '@/core/api/client';
 import { GetConfigResponse, TreeNode } from '@/core/models/Tree';
 import { bitriseYmlStore, MERGED_CONFIG_NODE_ID } from '@/core/stores/BitriseYmlStore';
+import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import RuntimeUtils from '@/core/utils/RuntimeUtils';
 import useSelectedWorkflow from '@/hooks/useSelectedWorkflow';
@@ -340,5 +341,28 @@ describe('InitialDataLoader', () => {
     expect(screen.getByTestId('selected-workflow').textContent).toBe('module-only');
     expect(window.parent.location.hash).toContain('workflow_id=module-only');
     expect(bitriseYmlStore.getState().selectedNodeId).toBe(MERGED_CONFIG_NODE_ID);
+  });
+
+  describe('when the page is left with unsaved changes', () => {
+    const leave = () => {
+      jest.spyOn(RuntimeUtils, 'isProduction').mockReturnValue(true);
+      treeQuery = { data: modularConfig('main'), error: null, refetch: jest.fn() };
+      renderApp();
+      act(() => bitriseYmlStore.setState({ hasChanges: true }));
+
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event;
+    };
+
+    it('asks before leaving', () => {
+      expect(leave().defaultPrevented).toBe(true);
+    });
+
+    it('does not ask when leaving for the GitHub authorization after the changes were taken by hand', () => {
+      jest.spyOn(GitHubAppAuthorization, 'isLeaving').mockReturnValue(true);
+
+      expect(leave().defaultPrevented).toBe(false);
+    });
   });
 });
