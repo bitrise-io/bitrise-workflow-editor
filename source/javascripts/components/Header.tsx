@@ -223,6 +223,7 @@ const Header = () => {
       closePushBranchDialog();
     },
     onNoPushAccess: () => {
+      setIsGitHubAppReauthRequired(false);
       closePushBranchDialog();
       openUpdateConfigDialog();
     },
