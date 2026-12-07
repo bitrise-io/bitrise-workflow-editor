@@ -271,7 +271,7 @@ const Header = () => {
       }
 
       if (ciConfigSettings?.usesRepositoryYml) {
-        if (enableBranchSwitching && !isGitHubAppAuthorizationRequired) {
+        if (enableBranchSwitching && !isGitHubAppAuthorizationRequired && !isGitHubAppReauthRequired) {
           openPushBranchDialog();
         } else {
           openUpdateConfigDialog();
@@ -317,6 +317,7 @@ const Header = () => {
       saveConfigTree,
       appSlug,
       isGitHubAppAuthorizationRequired,
+      isGitHubAppReauthRequired,
       enableBranchSwitching,
       openPushBranchDialog,
       openUpdateConfigDialog,
