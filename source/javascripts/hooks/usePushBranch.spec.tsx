@@ -181,6 +181,7 @@ describe('usePushBranch', () => {
 
     it.each([
       ['provider_reauth_required', 400],
+      ['sso_authorization_required', 403],
       ['no_push_access', 403],
     ])('hands %s over to the caller', async (code, status) => {
       jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(refusalError(code, status));
@@ -203,8 +204,46 @@ describe('usePushBranch', () => {
         result.current.pushBranch({ branch: 'feature', message: 'push it' });
       });
 
-      await waitFor(() => expect(result.current.pushError).toBe("You don't have permission to push to this branch."));
+      await waitFor(() =>
+        expect(result.current.pushError).toEqual({ message: "You don't have permission to push to this branch." }),
+      );
     });
+
+    it('keeps a protected branch refusal in the push dialog and names the branch', async () => {
+      jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(refusalError('branch_protected', 403));
+      const onPushRefused = jest.fn();
+      const { result } = renderHook(() => usePushBranch({ onPushRefused }), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'main', message: 'push it' });
+      });
+
+      await waitFor(() =>
+        expect(result.current.pushError).toEqual({
+          message: "GitHub's branch protection rules don't let you push to main.",
+          protectedBranch: 'main',
+        }),
+      );
+      expect(onPushRefused).not.toHaveBeenCalled();
+    });
+  });
+
+  it('shows the generic permission error for a 403 without a refusal code', async () => {
+    const forbidden = new ClientError(new Error('forbidden'), { status: 403 } as unknown as Response, {
+      error_msg: 'forbidden',
+    });
+    jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(forbidden);
+    const onPushRefused = jest.fn();
+    const { result } = renderHook(() => usePushBranch({ onPushRefused }), { wrapper });
+
+    act(() => {
+      result.current.pushBranch({ branch: 'feature', message: 'push it' });
+    });
+
+    await waitFor(() =>
+      expect(result.current.pushError).toEqual({ message: "You don't have permission to push to this branch." }),
+    );
+    expect(onPushRefused).not.toHaveBeenCalled();
   });
 
   it('does not push and does not call onSuccess when the config is not loaded', async () => {

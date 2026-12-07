@@ -12,13 +12,14 @@ import UpdateConfigurationDialog from '@/components/unified-editor/UpdateConfigu
 import BitriseYmlApi from '@/core/api/BitriseYmlApi';
 import YmlUtils from '@/core/utils/YmlUtils';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
-import usePushBranch from '@/hooks/usePushBranch';
+import usePushBranch, { PushRefusal } from '@/hooks/usePushBranch';
 
-import { pushBranch, pushBranchMergeConflict } from './PushBranchDialog.mswMocks';
+import { pushBranch, pushBranchMergeConflict, pushBranchRefused } from './PushBranchDialog.mswMocks';
 
 function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string) => void }) {
   const { open: isOpen, onOpen, onClose } = useDisclosure({ defaultOpen: true });
   const { open: isUpdateConfigOpen, onOpen: openUpdateConfig, onClose: closeUpdateConfig } = useDisclosure();
+  const [pushRefusal, setPushRefusal] = useState<PushRefusal>();
 
   const {
     isPushPending,
@@ -30,6 +31,11 @@ function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string) 
     onMergeConflict: (branch) => {
       onClose();
       onMergeConflict?.(branch);
+    },
+    onPushRefused: (refusal) => {
+      setPushRefusal(refusal);
+      onClose();
+      openUpdateConfig();
     },
   });
 
@@ -47,7 +53,7 @@ function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string) 
         onPush={push}
         onManualUpdate={openUpdateConfig}
       />
-      <UpdateConfigurationDialog isOpen={isUpdateConfigOpen} onClose={closeUpdateConfig} />
+      <UpdateConfigurationDialog isOpen={isUpdateConfigOpen} onClose={closeUpdateConfig} pushRefusal={pushRefusal} />
     </Box>
   );
 }
@@ -115,6 +121,30 @@ export const NewBranch: Story = {
 export const Error: Story = {
   beforeEach({ msw }) {
     msw.use(pushBranch('Failed to push changes to branch'));
+  },
+};
+
+export const BranchProtected: Story = {
+  beforeEach({ msw }) {
+    msw.use(pushBranchRefused('branch_protected'));
+  },
+};
+
+export const NoPushAccess: Story = {
+  beforeEach({ msw }) {
+    msw.use(pushBranchRefused('no_push_access'));
+  },
+};
+
+export const SsoAuthorizationRequired: Story = {
+  beforeEach({ msw }) {
+    msw.use(pushBranchRefused('sso_authorization_required'));
+  },
+};
+
+export const ProviderReauthRequired: Story = {
+  beforeEach({ msw }) {
+    msw.use(pushBranchRefused('provider_reauth_required', 400));
   },
 };
 

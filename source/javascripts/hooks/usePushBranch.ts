@@ -33,9 +33,15 @@ export type PushBranchPayload = {
   baseCommitSha?: string;
 };
 
-const PUSH_REFUSALS = ['provider_reauth_required', 'no_push_access'] as const;
+const PUSH_REFUSALS = ['provider_reauth_required', 'sso_authorization_required', 'no_push_access'] as const;
 
 export type PushRefusal = (typeof PUSH_REFUSALS)[number];
+
+export type PushError = {
+  message: string;
+  /** Set when GitHub's branch protection or a ruleset refused the push to this branch. */
+  protectedBranch?: string;
+};
 
 type UsePushBranchOptions = {
   /** Called after a successful push + store refresh (e.g. to close the dialog). */
@@ -57,7 +63,7 @@ function usePushBranch({ onSuccess, onMergeConflict, onPushRefused }: UsePushBra
   const configCommitSha = useBitriseYmlStore((s) => s.configCommitSha);
   const isModular = useBitriseYmlStore((s) => Boolean(s.tree));
 
-  const [pushError, setPushError] = useState<string | undefined>();
+  const [pushError, setPushError] = useState<PushError | undefined>();
   const clearPushError = () => setPushError(undefined);
 
   const { isPending: isPushPending, mutate: pushBranch } = useMutation({
@@ -131,17 +137,22 @@ function usePushBranch({ onSuccess, onMergeConflict, onPushRefused }: UsePushBra
         error instanceof ClientError ? error.getResponseErrorMessage() : error.message,
       );
 
-      const refusal =
-        error instanceof ClientError ? PUSH_REFUSALS.find((code) => code === error.data?.code) : undefined;
+      const errorCode = error instanceof ClientError ? error.data?.code : undefined;
+      const refusal = PUSH_REFUSALS.find((code) => code === errorCode);
       if (refusal && onPushRefused) {
         onPushRefused(refusal);
         return;
       }
 
-      if (error instanceof ClientError && error.status === 403) {
-        setPushError("You don't have permission to push to this branch.");
+      if (errorCode === 'branch_protected') {
+        setPushError({
+          message: `GitHub's branch protection rules don't let you push to ${branch}.`,
+          protectedBranch: branch,
+        });
+      } else if (error instanceof ClientError && error.status === 403) {
+        setPushError({ message: "You don't have permission to push to this branch." });
       } else {
-        setPushError('Failed to push changes. Please try again.');
+        setPushError({ message: 'Failed to push changes. Please try again.' });
       }
     },
   });

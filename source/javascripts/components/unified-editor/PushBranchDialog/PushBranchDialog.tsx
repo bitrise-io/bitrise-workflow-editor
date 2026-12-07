@@ -11,7 +11,7 @@ import { useEffect, useMemo } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
-import { PushBranchPayload } from '@/hooks/usePushBranch';
+import { PushBranchPayload, PushError } from '@/hooks/usePushBranch';
 
 import ChangedModulesNote from '../ChangedModulesNote/ChangedModulesNote';
 
@@ -19,7 +19,7 @@ type Props = {
   isOpen: boolean;
   onClose: () => void;
   isPushPending?: boolean;
-  pushError?: string;
+  pushError?: PushError;
   onPush: (values: PushBranchPayload) => void;
   onManualUpdate: () => void;
 };
@@ -59,6 +59,17 @@ const PushBranchDialog = ({ isOpen, onClose, isPushPending, pushError, onPush, o
 
   const branchValue = useWatch({ control, name: 'branch' });
   const isCurrentBranch = branchValue === (configBranch ?? '');
+
+  const selectTarget = (target: 'current' | 'new') => {
+    const newBranch = target === 'current' ? (configBranch ?? '') : '';
+    reset(
+      { branch: newBranch, message: formState.defaultValues?.message ?? defaultValues.message },
+      { keepErrors: false },
+    );
+  };
+
+  const visiblePushError =
+    pushError?.protectedBranch === undefined || pushError.protectedBranch === branchValue ? pushError : undefined;
 
   useEffect(() => {
     if (isOpen) {
@@ -101,13 +112,7 @@ const PushBranchDialog = ({ isOpen, onClose, isPushPending, pushError, onPush, o
         groupLabel="Target"
         layout="horizontal"
         value={isCurrentBranch ? 'current' : 'new'}
-        onValueChange={({ value }) => {
-          const newBranch = value === 'current' ? (configBranch ?? '') : '';
-          reset(
-            { branch: newBranch, message: formState.defaultValues?.message ?? defaultValues.message },
-            { keepErrors: false },
-          );
-        }}
+        onValueChange={({ value }) => selectTarget(value === 'current' ? 'current' : 'new')}
       >
         <BitkitRadio value="current" labelText="Current branch" />
         <BitkitRadio value="new" labelText="New branch" />
@@ -143,7 +148,17 @@ const PushBranchDialog = ({ isOpen, onClose, isPushPending, pushError, onPush, o
           />
         )}
       />
-      {pushError && <BitkitAlert variant="critical" messageText={pushError} />}
+      {visiblePushError && (
+        <BitkitAlert
+          variant="critical"
+          messageText={visiblePushError.message}
+          action={
+            visiblePushError.protectedBranch && isCurrentBranch
+              ? { label: 'Push to a new branch', onClick: () => selectTarget('new') }
+              : undefined
+          }
+        />
+      )}
     </BitkitFormDialog>
   );
 };

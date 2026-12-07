@@ -61,9 +61,21 @@ type Story = StoryObj<typeof UpdateConfigurationDialog>;
 
 export const Default: Story = {};
 
-export const OffersGitHubAppAuthorization: Story = {
+export const ProviderReauthRequired: Story = {
   args: {
-    offersGitHubAppAuthorization: true,
+    pushRefusal: 'provider_reauth_required',
+  },
+};
+
+export const SsoAuthorizationRequired: Story = {
+  args: {
+    pushRefusal: 'sso_authorization_required',
+  },
+};
+
+export const NoPushAccess: Story = {
+  args: {
+    pushRefusal: 'no_push_access',
   },
 };
 

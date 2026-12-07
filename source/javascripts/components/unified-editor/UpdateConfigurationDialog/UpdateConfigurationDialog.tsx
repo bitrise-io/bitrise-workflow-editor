@@ -3,6 +3,7 @@ import {
   BitkitButton,
   BitkitControlButton,
   BitkitDialog,
+  BitkitLink,
   BitkitSectionHeading,
   createBitkitToast,
   IconCopy,
@@ -22,13 +23,15 @@ import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
 import useChangedModules, { moduleCountLabel } from '@/hooks/useChangedModules';
+import { PushRefusal } from '@/hooks/usePushBranch';
 
 import ChangedModulesNote from '../ChangedModulesNote/ChangedModulesNote';
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  offersGitHubAppAuthorization?: boolean;
+  /** Why the editor couldn't push for the user, shown with the way out of it when there is one. */
+  pushRefusal?: PushRefusal;
 };
 
 type ChangedFileRow = {
@@ -37,7 +40,60 @@ type ChangedFileRow = {
   getContent: () => string;
 };
 
-const UpdateConfigurationDialog = ({ isOpen, onClose, offersGitHubAppAuthorization = false }: Props) => {
+const RELOAD_WARNING = 'Download or copy your changes first, authorizing reloads the page.';
+
+type PushRefusalAlertProps = {
+  pushRefusal: PushRefusal;
+  repository: string;
+  isCopiedOrDownloaded: boolean;
+};
+
+const PushRefusalAlert = ({ pushRefusal, repository, isCopiedOrDownloaded }: PushRefusalAlertProps) => {
+  const authorizeAction = {
+    label: 'Authorize GitHub',
+    onClick: () => GitHubAppAuthorization.start(),
+    state: isCopiedOrDownloaded ? undefined : ('disabled' as const),
+  };
+
+  switch (pushRefusal) {
+    case 'provider_reauth_required':
+      return (
+        <BitkitAlert
+          variant="info"
+          titleText="Save straight to GitHub"
+          messageText={`Authorize the Bitrise GitHub App to push directly. ${RELOAD_WARNING}`}
+          action={authorizeAction}
+        />
+      );
+    case 'sso_authorization_required':
+      return (
+        <BitkitAlert
+          variant="info"
+          titleText="GitHub SSO authorization required"
+          messageText={
+            <>
+              Start an{' '}
+              <BitkitLink href="https://github.com/settings/organizations" isExternal isUnderlined>
+                SSO session on GitHub
+              </BitkitLink>
+              , then authorize again to push directly. {RELOAD_WARNING}
+            </>
+          }
+          action={authorizeAction}
+        />
+      );
+    case 'no_push_access':
+      return (
+        <BitkitAlert
+          variant="info"
+          titleText="No write access on GitHub"
+          messageText={`Your GitHub account can't push to ${repository}, so save your changes by hand. A repository admin can give you write access.`}
+        />
+      );
+  }
+};
+
+const UpdateConfigurationDialog = ({ isOpen, onClose, pushRefusal }: Props) => {
   const [, copyToClipboard] = useCopyToClipboard();
   const { defaultBranch, gitRepoSlug } = PageProps.app() ?? {};
   const configBranch = useBitriseYmlStore((s) => s.configBranch);
@@ -96,16 +152,11 @@ const UpdateConfigurationDialog = ({ isOpen, onClose, offersGitHubAppAuthorizati
         if (!open) onClose();
       }}
       footerContent={
-        offersGitHubAppAuthorization && (
-          <BitkitAlert
-            variant="info"
-            titleText="Save straight to GitHub"
-            messageText="Authorize the Bitrise GitHub App so the editor can push your changes for you. Authorizing reloads the page and you lose unsaved changes. Download or copy your changed files first."
-            action={{
-              label: 'Authorize GitHub',
-              onClick: () => GitHubAppAuthorization.start(),
-              state: isCopiedOrDownloaded ? undefined : 'disabled',
-            }}
+        pushRefusal && (
+          <PushRefusalAlert
+            pushRefusal={pushRefusal}
+            repository={gitRepoSlug ?? 'this repository'}
+            isCopiedOrDownloaded={isCopiedOrDownloaded}
           />
         )
       }
