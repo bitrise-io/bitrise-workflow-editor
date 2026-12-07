@@ -4,8 +4,8 @@ import useFeatureFlag from '@/hooks/useFeatureFlag';
 
 /**
  * Whether the editor can't push yet: a push goes out as the user, who hasn't authorized the Bitrise GitHub App,
- * so Save offers the manual update instead. A website that doesn't send `user.hasGitProviderIdentity` keeps the
- * old flow.
+ * so Save offers the manual update instead. Without `user.hasGitProviderIdentity` in the page props it is false,
+ * so Save opens the push dialog and no ribbon shows.
  */
 const useIsGitHubAppAuthorizationRequired = () => {
   const isPushAsUserEnabled = useFeatureFlag('enable-wfe-push-as-user');

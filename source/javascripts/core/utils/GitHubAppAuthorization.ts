@@ -31,12 +31,14 @@ function returnPath() {
 function start({ skipLeavePrompt = false } = {}) {
   if (skipLeavePrompt) {
     isLeaving = true;
-    // Back from GitHub can bring this page back from the back/forward cache, changes still unsaved.
+    // The skip covers only this navigation's leave prompt. A navigation the user stops, or Back from GitHub
+    // restoring the page from the back/forward cache, leaves the page with changes still unsaved.
     window.addEventListener(
-      'pageshow',
-      () => {
-        isLeaving = false;
-      },
+      'beforeunload',
+      () =>
+        setTimeout(() => {
+          isLeaving = false;
+        }),
       { once: true },
     );
   }

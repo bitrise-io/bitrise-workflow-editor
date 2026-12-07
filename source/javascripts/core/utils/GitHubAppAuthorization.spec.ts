@@ -12,8 +12,10 @@ function loadConfig(branch = 'feature/x') {
   initializeBitriseYmlDocument({ ymlString: SAVED_YML, version: '', branch, commitSha: 'sha' });
 }
 
-// What the browser fires when Back from GitHub restores the page from the back/forward cache.
-const comeBackFromBackForwardCache = () => window.dispatchEvent(new Event('pageshow'));
+const leaveThePage = () => {
+  window.dispatchEvent(new Event('beforeunload'));
+  jest.runOnlyPendingTimers();
+};
 
 describe('GitHubAppAuthorization', () => {
   let submit: jest.SpyInstance;
@@ -21,6 +23,7 @@ describe('GitHubAppAuthorization', () => {
   const redirectTo = () => new URL(submittedForm()?.action ?? '').searchParams.get('redirect_to');
 
   beforeEach(() => {
+    jest.useFakeTimers();
     (window as unknown as { env: unknown }).env = { MODE: 'WEBSITE' };
     (window as unknown as { pageProps: unknown }).pageProps = { project: { slug: 'my-app', defaultBranch: 'main' } };
     document.cookie = 'CSRF-TOKEN=csrf-token';
@@ -29,7 +32,8 @@ describe('GitHubAppAuthorization', () => {
   });
 
   afterEach(() => {
-    comeBackFromBackForwardCache();
+    leaveThePage();
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -80,12 +84,14 @@ describe('GitHubAppAuthorization', () => {
     expect(GitHubAppAuthorization.isLeaving()).toBe(true);
   });
 
-  it('brings the leave prompt back when Back from GitHub restores the page as it was', () => {
+  it('skips the leave prompt only for the navigation it starts', () => {
     loadConfig();
     GitHubAppAuthorization.start({ skipLeavePrompt: true });
 
-    comeBackFromBackForwardCache();
+    window.dispatchEvent(new Event('beforeunload'));
+    expect(GitHubAppAuthorization.isLeaving()).toBe(true);
 
+    jest.runOnlyPendingTimers();
     expect(GitHubAppAuthorization.isLeaving()).toBe(false);
   });
 });

@@ -2,13 +2,14 @@ import { BitkitRibbon } from '@bitrise/bitkit-v2';
 import { useLocalStorage } from 'usehooks-ts';
 
 import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
+import GlobalProps from '@/core/utils/GlobalProps';
 import useIsGitHubAppAuthorizationRequired from '@/hooks/useIsGitHubAppAuthorizationRequired';
 
-export const DISMISSED_STORAGE_KEY = 'github-app-authorization-ribbon-dismissed';
+export const dismissedStorageKey = () => `github-app-authorization-ribbon-dismissed:${GlobalProps.userSlug()}`;
 
 const GitHubAppAuthorizationRibbon = () => {
   const isAuthorizationRequired = useIsGitHubAppAuthorizationRequired();
-  const [isDismissed, setIsDismissed] = useLocalStorage(DISMISSED_STORAGE_KEY, false);
+  const [isDismissed, setIsDismissed] = useLocalStorage(dismissedStorageKey(), false);
 
   if (!isAuthorizationRequired || isDismissed) {
     return null;
