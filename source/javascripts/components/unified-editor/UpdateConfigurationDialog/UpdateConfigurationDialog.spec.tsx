@@ -56,7 +56,7 @@ describe('UpdateConfigurationDialog', () => {
     expect(screen.queryByRole('button', { name: 'Authorize GitHub' })).toBeNull();
   });
 
-  it('offers the GitHub authorization once the changed files are downloaded, without the leave prompt', async () => {
+  it('offers the GitHub authorization once the changed files are downloaded', async () => {
     renderDialog(true);
 
     const authorize = await screen.findByRole('button', { name: 'Authorize GitHub' });
@@ -66,6 +66,6 @@ describe('UpdateConfigurationDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Download changed version' }));
     await userEvent.click(authorize);
 
-    expect(GitHubAppAuthorization.start).toHaveBeenCalledWith({ skipLeavePrompt: true });
+    expect(GitHubAppAuthorization.start).toHaveBeenCalled();
   });
 });

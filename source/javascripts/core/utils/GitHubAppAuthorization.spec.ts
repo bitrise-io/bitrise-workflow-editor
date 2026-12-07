@@ -12,18 +12,12 @@ function loadConfig(branch = 'feature/x') {
   initializeBitriseYmlDocument({ ymlString: SAVED_YML, version: '', branch, commitSha: 'sha' });
 }
 
-const leaveThePage = () => {
-  window.dispatchEvent(new Event('beforeunload'));
-  jest.runOnlyPendingTimers();
-};
-
 describe('GitHubAppAuthorization', () => {
   let submit: jest.SpyInstance;
   const submittedForm = () => submit.mock.contexts[0] as HTMLFormElement | undefined;
   const redirectTo = () => new URL(submittedForm()?.action ?? '').searchParams.get('redirect_to');
 
   beforeEach(() => {
-    jest.useFakeTimers();
     (window as unknown as { env: unknown }).env = { MODE: 'WEBSITE' };
     (window as unknown as { pageProps: unknown }).pageProps = { project: { slug: 'my-app', defaultBranch: 'main' } };
     document.cookie = 'CSRF-TOKEN=csrf-token';
@@ -32,8 +26,6 @@ describe('GitHubAppAuthorization', () => {
   });
 
   afterEach(() => {
-    leaveThePage();
-    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -66,32 +58,5 @@ describe('GitHubAppAuthorization', () => {
     GitHubAppAuthorization.start();
 
     expect(redirectTo()).toBe('/app/my-app/workflow_editor#!/workflows');
-  });
-
-  it('keeps the leave prompt by default', () => {
-    loadConfig();
-
-    GitHubAppAuthorization.start();
-
-    expect(GitHubAppAuthorization.isLeaving()).toBe(false);
-  });
-
-  it('skips the leave prompt when asked to', () => {
-    loadConfig();
-
-    GitHubAppAuthorization.start({ skipLeavePrompt: true });
-
-    expect(GitHubAppAuthorization.isLeaving()).toBe(true);
-  });
-
-  it('skips the leave prompt only for the navigation it starts', () => {
-    loadConfig();
-    GitHubAppAuthorization.start({ skipLeavePrompt: true });
-
-    window.dispatchEvent(new Event('beforeunload'));
-    expect(GitHubAppAuthorization.isLeaving()).toBe(true);
-
-    jest.runOnlyPendingTimers();
-    expect(GitHubAppAuthorization.isLeaving()).toBe(false);
   });
 });

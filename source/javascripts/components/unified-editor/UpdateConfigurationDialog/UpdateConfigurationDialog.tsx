@@ -12,7 +12,6 @@ import { Box } from '@chakra-ui/react/box';
 import { Card } from '@chakra-ui/react/card';
 import { Table } from '@chakra-ui/react/table';
 import { Text } from '@chakra-ui/react/text';
-import { union } from 'es-toolkit';
 import { useEffect, useState } from 'react';
 import { useCopyToClipboard } from 'usehooks-ts';
 
@@ -42,11 +41,11 @@ const UpdateConfigurationDialog = ({ isOpen, onClose, offersGitHubAppAuthorizati
   const [, copyToClipboard] = useCopyToClipboard();
   const { defaultBranch, gitRepoSlug } = PageProps.app() ?? {};
   const configBranch = useBitriseYmlStore((s) => s.configBranch);
-  const [takenRowKeys, setTakenRowKeys] = useState<string[]>([]);
+  const [isCopiedOrDownloaded, setIsCopiedOrDownloaded] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
-      setTakenRowKeys([]);
+      setIsCopiedOrDownloaded(false);
     }
   }, [isOpen]);
 
@@ -62,14 +61,10 @@ const UpdateConfigurationDialog = ({ isOpen, onClose, offersGitHubAppAuthorizati
       }))
     : [{ key: 'bitrise.yml', name: 'bitrise.yml', getContent: getYmlString }];
 
-  const isCopiedOrDownloaded = takenRowKeys.length > 0;
-  const isEveryRowTaken = rows.every((row) => takenRowKeys.includes(row.key));
-  const markTaken = (row: ChangedFileRow) => setTakenRowKeys((keys) => union(keys, [row.key]));
-
   const handleDownload = (row: ChangedFileRow) => {
     trackDownloadYmlClicked('git', 'update_configuration_yml_modal');
     downloadYml(row.getContent(), row.name);
-    markTaken(row);
+    setIsCopiedOrDownloaded(true);
   };
 
   const handleCopy = (row: ChangedFileRow) => {
@@ -82,7 +77,7 @@ const UpdateConfigurationDialog = ({ isOpen, onClose, offersGitHubAppAuthorizati
             "Commit the content of the current configuration YAML file to the project's repository before updating the setting.",
           variant: 'success',
         });
-        markTaken(row);
+        setIsCopiedOrDownloaded(true);
       } else {
         createBitkitToast({
           titleText: 'Failed to copy to clipboard',
@@ -108,7 +103,7 @@ const UpdateConfigurationDialog = ({ isOpen, onClose, offersGitHubAppAuthorizati
             messageText="Authorize the Bitrise GitHub App so the editor can push your changes for you. Authorizing reloads the page and you lose unsaved changes. Download or copy your changed files first."
             action={{
               label: 'Authorize GitHub',
-              onClick: () => GitHubAppAuthorization.start({ skipLeavePrompt: isEveryRowTaken }),
+              onClick: () => GitHubAppAuthorization.start(),
               state: isCopiedOrDownloaded ? undefined : 'disabled',
             }}
           />

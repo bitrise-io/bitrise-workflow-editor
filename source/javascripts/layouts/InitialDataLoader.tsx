@@ -8,7 +8,6 @@ import BitriseYmlApi from '@/core/api/BitriseYmlApi';
 import { isUnauthorized } from '@/core/api/client';
 import { initializeBitriseYmlDocument, initializeModularConfig } from '@/core/stores/BitriseYmlStore';
 import { isBrowserExtensionError } from '@/core/utils/CommonUtils';
-import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import RuntimeUtils from '@/core/utils/RuntimeUtils';
 import { useGetCiConfig } from '@/hooks/useCiConfig';
@@ -79,7 +78,7 @@ const InitialDataLoader = ({ children }: PropsWithChildren) => {
 
   useEventListener('beforeunload', (e) => {
     // NOTE: The return is important for the browser to show the dialog
-    return RuntimeUtils.isProduction() && hasChanges && !GitHubAppAuthorization.isLeaving() && e.preventDefault();
+    return RuntimeUtils.isProduction() && hasChanges && e.preventDefault();
   });
 
   useEventListener('error', (e) => {
