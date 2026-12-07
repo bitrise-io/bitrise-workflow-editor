@@ -16,6 +16,13 @@ export function pushBranch(error?: string, prUrl?: string) {
   });
 }
 
+export function pushBranchRefused(code: string, status = 403) {
+  return http.post('/api/app/:appSlug/config/push', async (): Promise<Response> => {
+    await delay();
+    return HttpResponse.json({ code, error_msg: 'Refused by GitHub' }, { status });
+  });
+}
+
 export function pushBranchMergeConflict() {
   return http.post('/api/app/:appSlug/config/push', async (): Promise<Response> => {
     await delay();

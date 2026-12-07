@@ -219,15 +219,18 @@ const Header = () => {
 
   const isSavingConfig = isSaving || isSavingTree;
 
+  const handlePushRefused = (refusal: PushRefusal) => {
+    setLastPushRefusal(refusal);
+    closePushBranchDialog();
+    closeModularMergeDialog();
+    openUpdateConfigDialog();
+  };
+
   const { isPushPending, pushBranch, pushError, clearPushError } = usePushBranch({
     onSuccess: () => {
       closePushBranchDialog();
     },
-    onPushRefused: (refusal) => {
-      setLastPushRefusal(refusal);
-      closePushBranchDialog();
-      openUpdateConfigDialog();
-    },
+    onPushRefused: handlePushRefused,
     onMergeConflict: (branch, conflict) => {
       const configBranch = bitriseYmlStore.getState().configBranch;
       trackConfigMergePopupShown(currentPage, branch, branch !== configBranch);
@@ -489,12 +492,13 @@ const Header = () => {
           branch={modularConflict.branch}
           message={modularConflict.message}
           conflict={modularConflict.conflict}
+          onPushRefused={handlePushRefused}
         />
       )}
       <UpdateConfigurationDialog
         isOpen={isUpdateConfigDialogOpen}
         onClose={closeUpdateConfigDialog}
-        offersGitHubAppAuthorization={pushRefusal === 'provider_reauth_required'}
+        pushRefusal={pushRefusal}
       />
       <PushBranchDialog
         isOpen={isPushBranchDialogOpen}

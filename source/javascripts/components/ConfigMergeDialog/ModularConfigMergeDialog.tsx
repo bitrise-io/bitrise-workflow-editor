@@ -12,7 +12,7 @@ import { getFileSlice, updateFileDocumentByString } from '@/core/stores/BitriseY
 import MonacoUtils from '@/core/utils/MonacoUtils';
 import YmlUtils from '@/core/utils/YmlUtils';
 import useMountedWhileOpen from '@/hooks/useMountedWhileOpen';
-import usePushBranch from '@/hooks/usePushBranch';
+import usePushBranch, { PushRefusal } from '@/hooks/usePushBranch';
 
 import { diffEditorOptions, mergeYamls, readOnlyDiffEditorOptions } from './mergeYamls';
 
@@ -22,6 +22,7 @@ type Props = {
   branch: string;
   message: string;
   conflict: PushBranchConflict;
+  onPushRefused?: (refusal: PushRefusal) => void;
 };
 
 /** Per-file 3-way merge state derived once from the conflict + the local file slice. */
@@ -84,6 +85,7 @@ const ModularConfigMergeDialogBody = ({
   branch,
   message,
   initialConflict,
+  onPushRefused,
 }: {
   isOpen: boolean;
   onClose: VoidFunction;
@@ -91,6 +93,7 @@ const ModularConfigMergeDialogBody = ({
   branch: string;
   message: string;
   initialConflict: PushBranchConflict;
+  onPushRefused?: (refusal: PushRefusal) => void;
 }) => {
   // Held in state so a nested conflict (someone pushed again while resolving) can
   // replace the whole set and re-seed the per-file merges from the new remote.
@@ -122,8 +125,9 @@ const ModularConfigMergeDialogBody = ({
     setSelectedTab(merges[0]?.nodeId ?? '');
   };
 
-  const { isPushPending, pushBranch } = usePushBranch({
+  const { isPushPending, pushBranch, pushError, clearPushError } = usePushBranch({
     onSuccess: onClose,
+    onPushRefused,
     onMergeConflict: (_branch, nextConflict) => {
       if (nextConflict) {
         setClientError('There are changes outside your current editing session. Review and resolve them again.');
@@ -187,9 +191,11 @@ const ModularConfigMergeDialogBody = ({
   };
 
   const isInvalid = Object.values(validity).some((s) => s === 'invalid');
+  const pushErrorMessage = clientError ?? pushError?.message;
 
   const handleApply = () => {
     setClientError(undefined);
+    clearPushError();
     // Write each resolved file back into its slice, then re-push the whole tree
     // based on the branch HEAD we reconciled against (the SHA from the 409).
     conflict.conflicts.forEach((file) => {
@@ -328,12 +334,14 @@ const ModularConfigMergeDialogBody = ({
         titleText="Merge conflict auto-resolution"
         messageText="In case of a conflict, remote changes will take priority over your local changes. To retain your changes, edit the results before applying."
       />
-      {clientError && <BitkitAlert variant="critical" titleText="Error pushing changes" messageText={clientError} />}
+      {pushErrorMessage && (
+        <BitkitAlert variant="critical" titleText="Error pushing changes" messageText={pushErrorMessage} />
+      )}
     </BitkitDialog>
   );
 };
 
-const ModularConfigMergeDialog = ({ isOpen, onClose, branch, message, conflict }: Props) => {
+const ModularConfigMergeDialog = ({ isOpen, onClose, branch, message, conflict, onPushRefused }: Props) => {
   const { isMounted, onExitComplete } = useMountedWhileOpen(isOpen);
 
   if (!isMounted) {
@@ -350,6 +358,7 @@ const ModularConfigMergeDialog = ({ isOpen, onClose, branch, message, conflict }
       branch={branch}
       message={message}
       initialConflict={conflict}
+      onPushRefused={onPushRefused}
     />
   );
 };
