@@ -157,7 +157,7 @@ function usePushBranch({ onSuccess, onMergeConflict, onPushRefused }: UsePushBra
     },
   });
 
-  return { isPushPending, pushBranch, pushError, setPushError, clearPushError };
+  return { isPushPending, pushBranch, pushError, clearPushError };
 }
 
 export default usePushBranch;

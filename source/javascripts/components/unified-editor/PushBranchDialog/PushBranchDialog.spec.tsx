@@ -54,6 +54,19 @@ describe('PushBranchDialog', () => {
     expect(screen.queryByText(PROTECTED_MAIN.message)).toBeNull();
   });
 
+  it('keeps the commit message and moves focus to the branch name when switching to a new branch', async () => {
+    renderDialog(PROTECTED_MAIN);
+
+    const commitMessage = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Commit message' });
+    await userEvent.clear(commitMessage);
+    await userEvent.type(commitMessage, 'Add the deploy workflow');
+    await userEvent.click(screen.getByRole('button', { name: 'Push to a new branch' }));
+    await userEvent.keyboard('release/2.0');
+
+    expect(commitMessage.value).toBe('Add the deploy workflow');
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Branch name' }).value).toBe('release/2.0');
+  });
+
   it('does not offer a new branch when the refused branch was already a new one', async () => {
     const message = "GitHub's branch protection rules don't let you push to release/1.0.";
     renderDialog({ message, protectedBranch: 'release/1.0' });

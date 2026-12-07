@@ -191,6 +191,7 @@ const ModularConfigMergeDialogBody = ({
   };
 
   const isInvalid = Object.values(validity).some((s) => s === 'invalid');
+  const pushErrorMessage = clientError ?? pushError?.message;
 
   const handleApply = () => {
     setClientError(undefined);
@@ -333,12 +334,8 @@ const ModularConfigMergeDialogBody = ({
         titleText="Merge conflict auto-resolution"
         messageText="In case of a conflict, remote changes will take priority over your local changes. To retain your changes, edit the results before applying."
       />
-      {(clientError || pushError) && (
-        <BitkitAlert
-          variant="critical"
-          titleText="Error pushing changes"
-          messageText={clientError ?? pushError?.message}
-        />
+      {pushErrorMessage && (
+        <BitkitAlert variant="critical" titleText="Error pushing changes" messageText={pushErrorMessage} />
       )}
     </BitkitDialog>
   );

@@ -7,7 +7,7 @@ import {
   BitkitTextArea,
   BitkitTextInput,
 } from '@bitrise/bitkit-v2';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
@@ -52,20 +52,18 @@ const PushBranchDialog = ({ isOpen, onClose, isPushPending, pushError, onPush, o
     [configBranch],
   );
 
-  const { control, formState, handleSubmit, reset } = useForm<PushBranchPayload>({
+  const { control, formState, getValues, handleSubmit, reset } = useForm<PushBranchPayload>({
     defaultValues,
     mode: 'onChange',
   });
+  const branchInputRef = useRef<HTMLInputElement>(null);
 
   const branchValue = useWatch({ control, name: 'branch' });
   const isCurrentBranch = branchValue === (configBranch ?? '');
 
   const selectTarget = (target: 'current' | 'new') => {
     const newBranch = target === 'current' ? (configBranch ?? '') : '';
-    reset(
-      { branch: newBranch, message: formState.defaultValues?.message ?? defaultValues.message },
-      { keepErrors: false },
-    );
+    reset({ branch: newBranch, message: getValues('message') }, { keepErrors: false });
   };
 
   const visiblePushError =
@@ -132,6 +130,7 @@ const PushBranchDialog = ({ isOpen, onClose, isPushPending, pushError, onPush, o
             state={isCurrentBranch ? 'readOnly' : undefined}
             errorText={fieldState.error?.message}
             inputProps={field}
+            inputRef={branchInputRef}
           />
         )}
       />
@@ -154,7 +153,13 @@ const PushBranchDialog = ({ isOpen, onClose, isPushPending, pushError, onPush, o
           messageText={visiblePushError.message}
           action={
             visiblePushError.protectedBranch && isCurrentBranch
-              ? { label: 'Push to a new branch', onClick: () => selectTarget('new') }
+              ? {
+                  label: 'Push to a new branch',
+                  onClick: () => {
+                    selectTarget('new');
+                    branchInputRef.current?.focus();
+                  },
+                }
               : undefined
           }
         />
