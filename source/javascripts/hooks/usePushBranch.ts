@@ -20,7 +20,6 @@ import {
 import PageProps from '@/core/utils/PageProps';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
 import { CI_CONFIG_TREE_QUERY_KEY } from '@/hooks/useCiConfigTree';
-import useFeatureFlag from '@/hooks/useFeatureFlag';
 
 export type PushBranchPayload = {
   branch: string;
@@ -60,7 +59,6 @@ function usePushBranch({
   const configBranch = useBitriseYmlStore((s) => s.configBranch);
   const configCommitSha = useBitriseYmlStore((s) => s.configCommitSha);
   const isModular = useBitriseYmlStore((s) => Boolean(s.tree));
-  const isPushAsUserEnabled = useFeatureFlag('enable-wfe-push-as-user');
 
   const [pushError, setPushError] = useState<string | undefined>();
   const clearPushError = () => setPushError(undefined);
@@ -137,7 +135,6 @@ function usePushBranch({
       );
 
       const isGitHubAppReauthRequired =
-        isPushAsUserEnabled &&
         error instanceof ClientError &&
         error.data?.code === 'provider_reauth_required' &&
         error.data?.provider?.type === 'github-app';
@@ -146,8 +143,7 @@ function usePushBranch({
         return;
       }
 
-      const isNoPushAccess =
-        isPushAsUserEnabled && error instanceof ClientError && error.data?.code === 'no_push_access';
+      const isNoPushAccess = error instanceof ClientError && error.data?.code === 'no_push_access';
       if (isNoPushAccess && onNoPushAccess) {
         onNoPushAccess();
         return;

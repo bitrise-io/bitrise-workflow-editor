@@ -33,7 +33,6 @@ const wrapper = ({ children }: { children: ReactNode }) =>
 
 describe('usePushBranch', () => {
   beforeEach(() => {
-    window.localFeatureFlags = { 'enable-wfe-push-as-user': true };
     jest.spyOn(PageProps, 'appSlug').mockReturnValue('app-1');
     initializeBitriseYmlDocument({
       ymlString: yaml`format_version: "13"`,
@@ -201,18 +200,6 @@ describe('usePushBranch', () => {
       expect(result.current.pushError).toBeUndefined();
     });
 
-    it('fails the push as before with pushing as the user off', async () => {
-      window.localFeatureFlags = {};
-      const { result } = renderHook(() => usePushBranch({ onGitHubAppReauthRequired }), { wrapper });
-
-      act(() => {
-        result.current.pushBranch({ branch: 'feature', message: 'push it' });
-      });
-
-      await waitFor(() => expect(result.current.pushError).toBe('Failed to push changes. Please try again.'));
-      expect(onGitHubAppReauthRequired).not.toHaveBeenCalled();
-    });
-
     it('does not send the user through the GitHub App for another provider', async () => {
       jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(
         new ClientError(new Error('reauth'), { status: 400 } as unknown as Response, {
@@ -252,19 +239,6 @@ describe('usePushBranch', () => {
 
       await waitFor(() => expect(onNoPushAccess).toHaveBeenCalledTimes(1));
       expect(result.current.pushError).toBeUndefined();
-    });
-
-    it('shows the permission error as before with pushing as the user off', async () => {
-      window.localFeatureFlags = {};
-      const onNoPushAccess = jest.fn();
-      const { result } = renderHook(() => usePushBranch({ onNoPushAccess }), { wrapper });
-
-      act(() => {
-        result.current.pushBranch({ branch: 'feature', message: 'push it' });
-      });
-
-      await waitFor(() => expect(result.current.pushError).toBe("You don't have permission to push to this branch."));
-      expect(onNoPushAccess).not.toHaveBeenCalled();
     });
 
     it('shows the permission error when the caller has no manual update', async () => {
