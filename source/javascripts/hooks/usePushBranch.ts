@@ -33,6 +33,10 @@ export type PushBranchPayload = {
   baseCommitSha?: string;
 };
 
+const PUSH_REFUSALS = ['provider_reauth_required', 'no_push_access'] as const;
+
+export type PushRefusal = (typeof PUSH_REFUSALS)[number];
+
 type UsePushBranchOptions = {
   /** Called after a successful push + store refresh (e.g. to close the dialog). */
   onSuccess?: () => void;
@@ -42,9 +46,11 @@ type UsePushBranchOptions = {
    * `undefined` and the caller falls back to the legacy whole-config merge dialog.
    */
   onMergeConflict?: (branch: string, conflict?: PushBranchConflict) => void;
+  /** Called when the user's own GitHub access can't push, so the edits can be saved by hand. */
+  onPushRefused?: (refusal: PushRefusal) => void;
 };
 
-function usePushBranch({ onSuccess, onMergeConflict }: UsePushBranchOptions = {}) {
+function usePushBranch({ onSuccess, onMergeConflict, onPushRefused }: UsePushBranchOptions = {}) {
   const queryClient = useQueryClient();
   const appSlug = PageProps.appSlug();
   const configBranch = useBitriseYmlStore((s) => s.configBranch);
@@ -124,6 +130,13 @@ function usePushBranch({ onSuccess, onMergeConflict }: UsePushBranchOptions = {}
         branch,
         error instanceof ClientError ? error.getResponseErrorMessage() : error.message,
       );
+
+      const refusal =
+        error instanceof ClientError ? PUSH_REFUSALS.find((code) => code === error.data?.code) : undefined;
+      if (refusal && onPushRefused) {
+        onPushRefused(refusal);
+        return;
+      }
 
       if (error instanceof ClientError && error.status === 403) {
         setPushError("You don't have permission to push to this branch.");

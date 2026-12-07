@@ -41,7 +41,8 @@ import { closeAIDrawer } from '@/hooks/useCloseAIDrawer';
 import useCurrentPage from '@/hooks/useCurrentPage';
 import useFeatureFlag from '@/hooks/useFeatureFlag';
 import useHashLocation from '@/hooks/useHashLocation';
-import usePushBranch, { PushBranchPayload } from '@/hooks/usePushBranch';
+import useIsGitHubAppAuthorizationRequired from '@/hooks/useIsGitHubAppAuthorizationRequired';
+import usePushBranch, { PushBranchPayload, PushRefusal } from '@/hooks/usePushBranch';
 import useSearchParams from '@/hooks/useSearchParams';
 import useVisualEditorNotice from '@/hooks/useVisualEditorNotice';
 import useYmlHasChanges from '@/hooks/useYmlHasChanges';
@@ -132,6 +133,9 @@ const Header = () => {
   const turnCount = useCiConfigExpertStore((s) => s.turnCount);
 
   const enableBranchSwitching = useFeatureFlag('enable-branch-switching');
+  const isGitHubAppAuthorizationRequired = useIsGitHubAppAuthorizationRequired();
+  const [lastPushRefusal, setLastPushRefusal] = useState<PushRefusal>();
+  const pushRefusal = lastPushRefusal ?? (isGitHubAppAuthorizationRequired ? 'provider_reauth_required' : undefined);
 
   const [mergeDialogContext, setMergeDialogContext] = useState({ targetBranch: '', isNewTargetBranch: false });
   // Modular (per-file) conflict resolution: the parsed 409 plus the branch/message
@@ -219,6 +223,11 @@ const Header = () => {
     onSuccess: () => {
       closePushBranchDialog();
     },
+    onPushRefused: (refusal) => {
+      setLastPushRefusal(refusal);
+      closePushBranchDialog();
+      openUpdateConfigDialog();
+    },
     onMergeConflict: (branch, conflict) => {
       const configBranch = bitriseYmlStore.getState().configBranch;
       trackConfigMergePopupShown(currentPage, branch, branch !== configBranch);
@@ -258,7 +267,7 @@ const Header = () => {
       }
 
       if (ciConfigSettings?.usesRepositoryYml) {
-        if (enableBranchSwitching) {
+        if (enableBranchSwitching && !pushRefusal) {
           openPushBranchDialog();
         } else {
           openUpdateConfigDialog();
@@ -303,6 +312,7 @@ const Header = () => {
       isWebsiteMode,
       saveConfigTree,
       appSlug,
+      pushRefusal,
       enableBranchSwitching,
       openPushBranchDialog,
       openUpdateConfigDialog,
@@ -481,7 +491,11 @@ const Header = () => {
           conflict={modularConflict.conflict}
         />
       )}
-      <UpdateConfigurationDialog isOpen={isUpdateConfigDialogOpen} onClose={closeUpdateConfigDialog} />
+      <UpdateConfigurationDialog
+        isOpen={isUpdateConfigDialogOpen}
+        onClose={closeUpdateConfigDialog}
+        offersGitHubAppAuthorization={pushRefusal === 'provider_reauth_required'}
+      />
       <PushBranchDialog
         isOpen={isPushBranchDialogOpen}
         onClose={() => {

@@ -15,6 +15,10 @@ function appSlug() {
   return app()?.slug ?? fallback ?? '';
 }
 
+function user() {
+  return pageProps()?.user;
+}
+
 function abilities() {
   return pageProps()?.abilities;
 }
@@ -30,6 +34,7 @@ function settings() {
 export default {
   app,
   appSlug,
+  user,
   abilities,
   limits,
   settings,

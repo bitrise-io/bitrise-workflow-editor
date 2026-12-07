@@ -175,6 +175,38 @@ describe('usePushBranch', () => {
     expect(pushSpy).toHaveBeenCalledWith(expect.objectContaining({ commitSha: 'reconciled-sha' }));
   });
 
+  describe('when the push is refused for the user', () => {
+    const refusalError = (code: string, status: number) =>
+      new ClientError(new Error(code), { status } as unknown as Response, { code, error_msg: code });
+
+    it.each([
+      ['provider_reauth_required', 400],
+      ['no_push_access', 403],
+    ])('hands %s over to the caller', async (code, status) => {
+      jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(refusalError(code, status));
+      const onPushRefused = jest.fn();
+      const { result } = renderHook(() => usePushBranch({ onPushRefused }), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'feature', message: 'push it' });
+      });
+
+      await waitFor(() => expect(onPushRefused).toHaveBeenCalledWith(code));
+      expect(result.current.pushError).toBeUndefined();
+    });
+
+    it('shows the permission error when the caller does not handle the refusal', async () => {
+      jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(refusalError('no_push_access', 403));
+      const { result } = renderHook(() => usePushBranch(), { wrapper });
+
+      act(() => {
+        result.current.pushBranch({ branch: 'feature', message: 'push it' });
+      });
+
+      await waitFor(() => expect(result.current.pushError).toBe("You don't have permission to push to this branch."));
+    });
+  });
+
   it('does not push and does not call onSuccess when the config is not loaded', async () => {
     initializeBitriseYmlDocument({ ymlString: yaml`format_version: "13"`, version: '1' });
     const pushSpy = jest.spyOn(BranchesApi, 'pushBranch');
