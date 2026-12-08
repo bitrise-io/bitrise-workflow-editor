@@ -18,6 +18,7 @@ import ChangedModulesNote from '../ChangedModulesNote/ChangedModulesNote';
 type Props = {
   isOpen: boolean;
   onClose: () => void;
+  onCloseComplete?: () => void;
   isPushPending?: boolean;
   pushError?: PushError;
   onPush: (values: PushBranchPayload) => void;
@@ -41,7 +42,15 @@ function validateBranchName(branch: string): string | true {
   return true;
 }
 
-const PushBranchDialog = ({ isOpen, onClose, isPushPending, pushError, onPush, onManualUpdate }: Props) => {
+const PushBranchDialog = ({
+  isOpen,
+  onClose,
+  onCloseComplete,
+  isPushPending,
+  pushError,
+  onPush,
+  onManualUpdate,
+}: Props) => {
   const configBranch = useBitriseYmlStore((s) => s.configBranch);
 
   const defaultValues: PushBranchPayload = useMemo(
@@ -82,7 +91,9 @@ const PushBranchDialog = ({ isOpen, onClose, isPushPending, pushError, onPush, o
       onOpenChange={({ open }) => {
         if (!open) onClose();
       }}
+      onExitComplete={onCloseComplete}
       onSubmit={handleSubmit(onPush)}
+      state={isPushPending ? 'loading' : undefined}
       footerButtons={
         <>
           <BitkitButton

@@ -1,6 +1,12 @@
 import { Meta, StoryObj } from '@storybook/react-vite';
+import { set } from 'es-toolkit/compat';
+import { http, HttpResponse } from 'msw';
 
+import { baseYaml, remoteYaml, yourYaml } from '@/components/ConfigMergeDialog/ConfigMergeDialog.mocks';
+import { pushBranchMergeConflict } from '@/components/unified-editor/PushBranchDialog/PushBranchDialog.mswMocks';
 import { getBranches, getCiConfig } from '@/components/unified-editor/SwitchBranchDialog/SwitchBranchDialog.mswMocks';
+import BitriseYmlApi from '@/core/api/BitriseYmlApi';
+import YmlUtils from '@/core/utils/YmlUtils';
 import { getYmlSettings } from '@/pages/YmlPage/components/ConfigurationYmlStorage.mswMocks';
 
 import Header from './Header';
@@ -48,6 +54,28 @@ export const InvalidYml: Story = {
   parameters: {
     bitriseYmlStore: {
       validationStatus: 'invalid',
+    },
+  },
+};
+
+// Save changes, then Push changes: the push is rejected with a conflict and Review changes opens.
+export const PushMergeConflict: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      getYmlSettings({ uses_repository_yml: true }),
+      pushBranchMergeConflict(),
+      http.get(BitriseYmlApi.ciConfigPath({ projectSlug: ':slug' }), () => HttpResponse.text(remoteYaml)),
+    );
+    set(window, 'localFeatureFlags.enable-branch-switching', true);
+    return () => set(window, 'localFeatureFlags.enable-branch-switching', false);
+  },
+  parameters: {
+    bitriseYmlStore: {
+      configBranch: 'main',
+      configCommitSha: 'abc123',
+      ymlDocument: YmlUtils.toDoc(yourYaml),
+      savedYmlDocument: YmlUtils.toDoc(baseYaml),
+      savedYmlVersion: '',
     },
   },
 };

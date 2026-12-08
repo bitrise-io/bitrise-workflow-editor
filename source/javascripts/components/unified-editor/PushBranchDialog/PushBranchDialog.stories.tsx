@@ -3,7 +3,7 @@ import { Box } from '@chakra-ui/react/box';
 import { useDisclosure } from '@chakra-ui/react/hooks';
 import { Meta, StoryObj } from '@storybook/react-vite';
 import { http, HttpResponse } from 'msw';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import ConfigMergeDialog from '@/components/ConfigMergeDialog/ConfigMergeDialog';
 import { baseYaml, remoteYaml, yourYaml } from '@/components/ConfigMergeDialog/ConfigMergeDialog.mocks';
@@ -20,6 +20,7 @@ function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string) 
   const { open: isOpen, onOpen, onClose } = useDisclosure({ defaultOpen: true });
   const { open: isUpdateConfigOpen, onOpen: openUpdateConfig, onClose: closeUpdateConfig } = useDisclosure();
   const [pushRefusal, setPushRefusal] = useState<PushRefusal>();
+  const conflictBranch = useRef<string>();
 
   const {
     isPushPending,
@@ -29,8 +30,8 @@ function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string) 
   } = usePushBranch({
     onSuccess: onClose,
     onMergeConflict: (branch) => {
+      conflictBranch.current = branch;
       onClose();
-      onMergeConflict?.(branch);
     },
     onPushRefused: (refusal) => {
       setPushRefusal(refusal);
@@ -52,6 +53,11 @@ function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string) 
         pushError={pushError}
         onPush={push}
         onManualUpdate={openUpdateConfig}
+        onCloseComplete={() => {
+          if (conflictBranch.current === undefined) return;
+          onMergeConflict?.(conflictBranch.current);
+          conflictBranch.current = undefined;
+        }}
       />
       <UpdateConfigurationDialog isOpen={isUpdateConfigOpen} onClose={closeUpdateConfig} pushRefusal={pushRefusal} />
     </Box>
