@@ -225,63 +225,66 @@ const ConfigMergeDialogContent = ({
             proceed.
           </Text>
           <Box
-            display="flex"
+            display="grid"
             flex="1"
+            gridTemplateColumns="minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr)"
+            gridTemplateRows="auto minmax(0, 1fr)"
             gap="4"
-            css={{ '& .monaco-diff-editor .conflict': { border: '1px solid', borderColor: 'border/error' } }}
+            css={{
+              '& .monaco-diff-editor .conflict': {
+                border: '1px solid',
+                borderColor: 'border/error',
+              },
+            }}
           >
-            <Box display="flex" flexDirection="column" flex="1" gap="4">
-              <Text textStyle="body/md/semibold">Your changes</Text>
-              <Box flex="1" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
-                <DiffEditor
-                  theme="vs-dark"
-                  language="yaml"
-                  original={baseYml}
-                  modified={yourYml}
-                  options={readOnlyDiffEditorOptions}
-                  keepCurrentModifiedModel
-                  keepCurrentOriginalModel
-                />
-              </Box>
+            <Text gridColumn="1" textStyle="body/md/semibold">
+              Your changes
+            </Text>
+            <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
+              <DiffEditor
+                theme="vs-dark"
+                language="yaml"
+                original={baseYml}
+                modified={yourYml}
+                options={readOnlyDiffEditorOptions}
+                keepCurrentModifiedModel
+                keepCurrentOriginalModel
+              />
             </Box>
 
-            <Box alignSelf="center">
-              <IconArrowRight color="icon/tertiary" />
+            <IconArrowRight gridRow="2" alignSelf="center" color="icon/tertiary" />
+
+            <Text gridColumn="3" textStyle="body/md/semibold">
+              Results
+            </Text>
+            <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)">
+              <DiffEditor
+                theme="vs-dark"
+                language="yaml"
+                original={baseYml}
+                modified={mergedYml}
+                options={diffEditorOptions}
+                keepCurrentModifiedModel
+                keepCurrentOriginalModel
+                onMount={onFinalYmlEditorMount}
+              />
             </Box>
 
-            <Box display="flex" flexDirection="column" flex="1" gap="4">
-              <Text textStyle="body/md/semibold">Results</Text>
-              <Box flex="1" borderRadius="8" overflow="hidden" background="rgb(30,30,30)">
-                <DiffEditor
-                  theme="vs-dark"
-                  language="yaml"
-                  original={baseYml}
-                  modified={mergedYml}
-                  options={diffEditorOptions}
-                  keepCurrentModifiedModel
-                  keepCurrentOriginalModel
-                  onMount={onFinalYmlEditorMount}
-                />
-              </Box>
-            </Box>
+            <IconArrowLeft gridRow="2" alignSelf="center" color="icon/tertiary" />
 
-            <Box alignSelf="center">
-              <IconArrowLeft color="icon/tertiary" />
-            </Box>
-
-            <Box display="flex" flexDirection="column" flex="1" gap="4">
-              <Text textStyle="body/md/semibold">Remote changes</Text>
-              <Box flex="1" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
-                <DiffEditor
-                  theme="vs-dark"
-                  language="yaml"
-                  original={baseYml}
-                  modified={remoteYml}
-                  options={readOnlyDiffEditorOptions}
-                  keepCurrentModifiedModel
-                  keepCurrentOriginalModel
-                />
-              </Box>
+            <Text gridColumn="5" textStyle="body/md/semibold">
+              Remote changes
+            </Text>
+            <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
+              <DiffEditor
+                theme="vs-dark"
+                language="yaml"
+                original={baseYml}
+                modified={remoteYml}
+                options={readOnlyDiffEditorOptions}
+                keepCurrentModifiedModel
+                keepCurrentOriginalModel
+              />
             </Box>
           </Box>
           <BitkitAlert
