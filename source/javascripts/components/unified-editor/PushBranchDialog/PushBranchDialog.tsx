@@ -93,6 +93,7 @@ const PushBranchDialog = ({
       }}
       onExitComplete={onCloseComplete}
       onSubmit={handleSubmit(onPush)}
+      state={isPushPending ? 'loading' : undefined}
       footerButtons={
         <>
           <BitkitButton
