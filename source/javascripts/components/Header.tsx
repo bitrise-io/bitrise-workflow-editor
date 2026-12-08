@@ -146,6 +146,9 @@ const Header = () => {
     conflict: PushBranchConflict;
   }>();
   const lastPushPayload = useRef<PushBranchPayload>();
+  // A dialog opened while Push changes is still animating out sits above it in the dialog layer
+  // stack, and is dismissed along with it once that layer is removed.
+  const openAfterPushDialogClosed = useRef<VoidFunction>();
 
   const {
     open: isDiffViewerOpen,
@@ -234,18 +237,18 @@ const Header = () => {
     onMergeConflict: (branch, conflict) => {
       const configBranch = bitriseYmlStore.getState().configBranch;
       trackConfigMergePopupShown(currentPage, branch, branch !== configBranch);
-      closePushBranchDialog();
 
       // Modular push: resolve every conflicting file in the per-file dialog.
       // Single-file push: fall back to the legacy whole-config merge dialog.
       if (conflict) {
         setModularConflict({ branch, message: lastPushPayload.current?.message ?? '', conflict });
-        openModularMergeDialog();
-        return;
+        openAfterPushDialogClosed.current = openModularMergeDialog;
+      } else {
+        setMergeDialogContext({ targetBranch: branch, isNewTargetBranch: branch !== configBranch });
+        openAfterPushDialogClosed.current = openMergeDialog;
       }
 
-      setMergeDialogContext({ targetBranch: branch, isNewTargetBranch: branch !== configBranch });
-      openMergeDialog();
+      closePushBranchDialog();
     },
   });
 
@@ -505,6 +508,10 @@ const Header = () => {
         onClose={() => {
           clearPushError();
           closePushBranchDialog();
+        }}
+        onCloseComplete={() => {
+          openAfterPushDialogClosed.current?.();
+          openAfterPushDialogClosed.current = undefined;
         }}
         isPushPending={isPushPending}
         pushError={pushError}
