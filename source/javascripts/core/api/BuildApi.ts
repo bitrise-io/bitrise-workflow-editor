@@ -1,5 +1,4 @@
 import GlobalProps from '@/core/utils/GlobalProps';
-import PageProps from '@/core/utils/PageProps';
 
 import Client from './client';
 
@@ -7,7 +6,6 @@ type StartBuildRequestBody = {
   payload: {
     hook_info: {
       type: 'bitrise';
-      build_trigger_token: string;
     };
     build_params: {
       workflow_id?: string;
@@ -47,7 +45,6 @@ function createStartBuildRequestBody({
     payload: {
       hook_info: {
         type: 'bitrise',
-        build_trigger_token: PageProps.app()?.buildTriggerToken || '',
       },
       build_params: {
         pipeline_id: pipelineId,
@@ -59,7 +56,7 @@ function createStartBuildRequestBody({
   };
 }
 
-const START_BUILD_URL = '/app/:appSlug/build/start.json';
+const START_BUILD_URL = '/app/:appSlug/builds';
 
 function getStartBuildPath(appSlug: string) {
   return START_BUILD_URL.replace(':appSlug', appSlug);
