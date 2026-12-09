@@ -65,9 +65,6 @@ pipelines:
   experiment-pipeline:
     workflows:
       release-website-experiment: {}
-  test-compiled-steps:
-    workflows:
-      test-compiled-steps: {}
 
 step_bundles:
   setup:
@@ -375,16 +372,6 @@ workflows:
     steps:
       - bundle::setup: {}
       - bundle::bump-version-number: {}
-      - share-pipeline-variable@1:
-          inputs:
-            - variables: BITRISE_GIT_COMMIT
-
-  test-compiled-steps:
-    steps:
-      - bundle::setup: {}
-      - script@1:
-          inputs:
-            - content: envman add --key BITRISE_GIT_COMMIT --value "$(git rev-parse HEAD)"
       - share-pipeline-variable@1:
           inputs:
             - variables: BITRISE_GIT_COMMIT
