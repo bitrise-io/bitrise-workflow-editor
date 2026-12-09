@@ -39,9 +39,9 @@ import { useSaveCiConfig, useSaveConfigTree } from '@/hooks/useCiConfig';
 import { useCiConfigSettings } from '@/hooks/useCiConfigSettings';
 import { closeAIDrawer } from '@/hooks/useCloseAIDrawer';
 import useCurrentPage from '@/hooks/useCurrentPage';
+import useExpectedPushRefusal from '@/hooks/useExpectedPushRefusal';
 import useFeatureFlag from '@/hooks/useFeatureFlag';
 import useHashLocation from '@/hooks/useHashLocation';
-import useIsGitHubAppAuthorizationRequired from '@/hooks/useIsGitHubAppAuthorizationRequired';
 import usePushBranch, { PushBranchPayload, PushRefusal } from '@/hooks/usePushBranch';
 import useSearchParams from '@/hooks/useSearchParams';
 import useVisualEditorNotice from '@/hooks/useVisualEditorNotice';
@@ -133,9 +133,9 @@ const Header = () => {
   const turnCount = useCiConfigExpertStore((s) => s.turnCount);
 
   const enableBranchSwitching = useFeatureFlag('enable-branch-switching');
-  const isGitHubAppAuthorizationRequired = useIsGitHubAppAuthorizationRequired();
+  const expectedPushRefusal = useExpectedPushRefusal();
   const [lastPushRefusal, setLastPushRefusal] = useState<PushRefusal>();
-  const pushRefusal = lastPushRefusal ?? (isGitHubAppAuthorizationRequired ? 'provider_reauth_required' : undefined);
+  const pushRefusal = lastPushRefusal ?? expectedPushRefusal;
 
   const [mergeDialogContext, setMergeDialogContext] = useState({ targetBranch: '', isNewTargetBranch: false });
   // Modular (per-file) conflict resolution: the parsed 409 plus the branch/message

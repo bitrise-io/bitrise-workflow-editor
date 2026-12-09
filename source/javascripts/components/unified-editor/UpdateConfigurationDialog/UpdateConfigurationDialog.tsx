@@ -19,7 +19,7 @@ import { useCopyToClipboard } from 'usehooks-ts';
 import { trackCopyYmlClicked, trackDownloadYmlClicked } from '@/core/analytics/ConfigManagementAnalytics';
 import { getFileYmlString, getYmlString } from '@/core/stores/BitriseYmlStore';
 import { downloadYml } from '@/core/utils/CommonUtils';
-import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
+import GitProviderAuthorization from '@/core/utils/GitProviderAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
 import useChangedModules, { moduleCountLabel } from '@/hooks/useChangedModules';
@@ -40,8 +40,6 @@ type ChangedFileRow = {
   getContent: () => string;
 };
 
-const RELOAD_WARNING = 'Download or copy your changes first, authorizing reloads the page.';
-
 type PushRefusalAlertProps = {
   pushRefusal: PushRefusal;
   repository: string;
@@ -49,19 +47,24 @@ type PushRefusalAlertProps = {
 };
 
 const PushRefusalAlert = ({ pushRefusal, repository, isCopiedOrDownloaded }: PushRefusalAlertProps) => {
-  const authorizeAction = {
-    label: 'Authorize GitHub',
-    onClick: () => GitHubAppAuthorization.start(),
-    state: isCopiedOrDownloaded ? undefined : ('disabled' as const),
-  };
+  const providerName = GitProviderAuthorization.providerName();
+  const isGitHubApp = GitProviderAuthorization.isGitHubApp();
+  const reloadWarning = `Download or copy your changes first, ${isGitHubApp ? 'authorizing' : 'connecting'} reloads the page.`;
+  const authorizeAction = GitProviderAuthorization.isAvailable()
+    ? {
+        label: GitProviderAuthorization.actionLabel(),
+        onClick: () => GitProviderAuthorization.start(),
+        state: isCopiedOrDownloaded ? undefined : ('disabled' as const),
+      }
+    : undefined;
 
   switch (pushRefusal) {
     case 'provider_reauth_required':
       return (
         <BitkitAlert
           variant="info"
-          titleText="Save straight to GitHub"
-          messageText={`Authorize the Bitrise GitHub App to push directly. ${RELOAD_WARNING}`}
+          titleText={`Save straight to ${providerName}`}
+          messageText={`${isGitHubApp ? 'Authorize the Bitrise GitHub App' : `Connect your ${providerName} account`} to push directly. ${reloadWarning}`}
           action={authorizeAction}
         />
       );
@@ -76,7 +79,7 @@ const PushRefusalAlert = ({ pushRefusal, repository, isCopiedOrDownloaded }: Pus
               <BitkitLink href="https://github.com/settings/organizations" isExternal isUnderlined>
                 SSO session on GitHub
               </BitkitLink>
-              , then authorize again to push directly. {RELOAD_WARNING}
+              , then {isGitHubApp ? 'authorize again' : 'reconnect'} to push directly. {reloadWarning}
             </>
           }
           action={authorizeAction}
@@ -86,8 +89,16 @@ const PushRefusalAlert = ({ pushRefusal, repository, isCopiedOrDownloaded }: Pus
       return (
         <BitkitAlert
           variant="info"
-          titleText="No write access on GitHub"
-          messageText={`Your GitHub account can't push to ${repository}, so save your changes by hand. A repository admin can give you write access.`}
+          titleText={`No write access on ${providerName}`}
+          messageText={`Your ${providerName} account can't push to ${repository}, so save your changes by hand. A repository admin can give you write access.`}
+        />
+      );
+    case 'push_as_user_unsupported':
+      return (
+        <BitkitAlert
+          variant="info"
+          titleText="Saving straight to the repository isn't available"
+          messageText={`Bitrise can't push to ${repository} under your own account, so save your changes by hand.`}
         />
       );
   }

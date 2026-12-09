@@ -183,6 +183,7 @@ describe('usePushBranch', () => {
       ['provider_reauth_required', 400],
       ['sso_authorization_required', 403],
       ['no_push_access', 403],
+      ['push_as_user_unsupported', 403],
     ])('hands %s over to the caller', async (code, status) => {
       jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(refusalError(code, status));
       const onPushRefused = jest.fn();
@@ -209,23 +210,31 @@ describe('usePushBranch', () => {
       );
     });
 
-    it('keeps a protected branch refusal in the push dialog and names the branch', async () => {
-      jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(refusalError('branch_protected', 403));
-      const onPushRefused = jest.fn();
-      const { result } = renderHook(() => usePushBranch({ onPushRefused }), { wrapper });
+    it.each([
+      ['github-app', 'GitHub'],
+      ['gitlab-self-hosted', 'GitLab'],
+      ['bitbucket', 'Bitbucket'],
+    ])(
+      'keeps a protected branch refusal on %s in the push dialog and names the provider and the branch',
+      async (gitProvider, providerName) => {
+        jest.spyOn(PageProps, 'app').mockReturnValue({ slug: 'app-1', name: 'App', gitProvider });
+        jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(refusalError('branch_protected', 403));
+        const onPushRefused = jest.fn();
+        const { result } = renderHook(() => usePushBranch({ onPushRefused }), { wrapper });
 
-      act(() => {
-        result.current.pushBranch({ branch: 'main', message: 'push it' });
-      });
+        act(() => {
+          result.current.pushBranch({ branch: 'main', message: 'push it' });
+        });
 
-      await waitFor(() =>
-        expect(result.current.pushError).toEqual({
-          message: "GitHub's branch protection rules don't let you push to main.",
-          protectedBranch: 'main',
-        }),
-      );
-      expect(onPushRefused).not.toHaveBeenCalled();
-    });
+        await waitFor(() =>
+          expect(result.current.pushError).toEqual({
+            message: `${providerName}'s branch protection rules don't let you push to main.`,
+            protectedBranch: 'main',
+          }),
+        );
+        expect(onPushRefused).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it('shows the generic permission error for a 403 without a refusal code', async () => {
