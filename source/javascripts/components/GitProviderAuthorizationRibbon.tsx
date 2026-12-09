@@ -25,10 +25,8 @@ const GitProviderAuthorizationRibbon = () => {
       onDismiss={() => setIsDismissed(true)}
       data-clarity-unmask="true"
     >
-      {GitProviderAuthorization.isGitHubApp()
-        ? 'Authorize the Bitrise GitHub App'
-        : `Connect your ${providerName} account`}{' '}
-      to save straight to {providerName}. The editor pushes your changes under your {providerName} account.
+      {GitProviderAuthorization.instruction()} to save straight to {providerName}. The editor pushes your changes under
+      your {providerName} account.
     </BitkitRibbon>
   );
 };

@@ -73,14 +73,19 @@ describe('GitProviderAuthorization', () => {
     it('offers to authorize GitHub', () => {
       expect(GitProviderAuthorization.isAvailable()).toBe(true);
       expect(GitProviderAuthorization.actionLabel()).toBe('Authorize GitHub');
+      expect(GitProviderAuthorization.instruction()).toBe('Authorize the Bitrise GitHub App');
     });
   });
 
+  const ownInstance = (provider: string) => ({ organization_slug: 'my-workspace', provider });
+
   describe.each([
-    ['github', '/users/auth/github', 'Connect GitHub'],
-    ['gitlab', '/users/auth/gitlab', 'Connect GitLab'],
-    ['bitbucket', '/users/auth/bitbucket', 'Connect Bitbucket'],
-  ])('on a %s project', (gitProvider, connectionPath, actionLabel) => {
+    ['github', '/users/auth/github', 'GitHub', {}],
+    ['gitlab', '/users/auth/gitlab', 'GitLab', {}],
+    ['bitbucket', '/users/auth/bitbucket', 'Bitbucket', {}],
+    ['gitlab-self-hosted', '/users/auth/gitlab', 'GitLab', ownInstance('gitlab-self-hosted')],
+    ['bitbucket-server', '/users/auth/bitbucket_server', 'Bitbucket', ownInstance('bitbucket-server')],
+  ])('on a %s project', (gitProvider, connectionPath, providerName, instanceParams) => {
     beforeEach(() => openProject(gitProvider));
 
     it('posts to the account connection with the full URL of the editor page to come back to', () => {
@@ -94,39 +99,15 @@ describe('GitProviderAuthorization', () => {
       expect(action.pathname).toBe(connectionPath);
       expect(Object.fromEntries(action.searchParams)).toEqual({
         origin: 'http://localhost/app/my-app/workflow_editor#!/workflows?branch=feature%2Fx',
+        ...instanceParams,
       });
       expect((form?.elements.namedItem('authenticity_token') as HTMLInputElement).value).toBe('csrf-token');
     });
 
     it('offers to connect the account', () => {
       expect(GitProviderAuthorization.isAvailable()).toBe(true);
-      expect(GitProviderAuthorization.actionLabel()).toBe(actionLabel);
-    });
-  });
-
-  describe.each([
-    ['gitlab-self-hosted', '/users/auth/gitlab', 'Connect GitLab'],
-    ['bitbucket-server', '/users/auth/bitbucket_server', 'Connect Bitbucket'],
-  ])('on a %s project', (gitProvider, connectionPath, actionLabel) => {
-    beforeEach(() => openProject(gitProvider));
-
-    it("posts to the account connection of the workspace's own instance", () => {
-      loadConfig();
-
-      GitProviderAuthorization.start();
-
-      const action = submittedAction();
-      expect(action.pathname).toBe(connectionPath);
-      expect(Object.fromEntries(action.searchParams)).toEqual({
-        origin: 'http://localhost/app/my-app/workflow_editor#!/workflows?branch=feature%2Fx',
-        organization_slug: 'my-workspace',
-        provider: gitProvider,
-      });
-    });
-
-    it('offers to connect the account', () => {
-      expect(GitProviderAuthorization.isAvailable()).toBe(true);
-      expect(GitProviderAuthorization.actionLabel()).toBe(actionLabel);
+      expect(GitProviderAuthorization.actionLabel()).toBe(`Connect ${providerName}`);
+      expect(GitProviderAuthorization.instruction()).toBe(`Connect your ${providerName} account`);
     });
   });
 

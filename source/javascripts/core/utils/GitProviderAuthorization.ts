@@ -7,7 +7,6 @@ import WindowUtils from '@/core/utils/WindowUtils';
 
 type Provider = {
   name: string;
-  /** Where the website authorizes the user's own account. */
   authorizationPath: string;
   /** The account is on the workspace's own instance, which the website finds by the workspace. */
   isSelfHosted?: boolean;
@@ -31,7 +30,6 @@ function isGitHubApp() {
   return gitProvider() === 'github-app';
 }
 
-/** Whether the project's provider has a way for the user to authorize pushes under their own account. */
 function isAvailable() {
   return PROVIDERS[gitProvider()] !== undefined;
 }
@@ -42,6 +40,10 @@ function providerName() {
 
 function actionLabel() {
   return isGitHubApp() ? 'Authorize GitHub' : `Connect ${providerName()}`;
+}
+
+function instruction() {
+  return isGitHubApp() ? 'Authorize the Bitrise GitHub App' : `Connect your ${providerName()} account`;
 }
 
 /** The editor page as it is now, naming the branch the config was loaded from when the URL doesn't. */
@@ -80,6 +82,7 @@ function start() {
 
 export default {
   actionLabel,
+  instruction,
   isAvailable,
   isGitHubApp,
   providerName,

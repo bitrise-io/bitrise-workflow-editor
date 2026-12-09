@@ -55,6 +55,7 @@ export default {
   beforeEach: ({ msw }) => {
     msw.use(formatYml(), getCiConfig());
     bitriseYmlStore.setState({ tree: undefined, files: {} });
+    set(window, 'parent.pageProps.project.gitRepoSlug', 'my-org/my-repo');
   },
 } as Meta<typeof UpdateConfigurationDialog>;
 
@@ -64,14 +65,12 @@ export const Default: Story = {};
 
 const onProvider = (gitProvider: string) => () => {
   set(window, 'parent.pageProps.project.gitProvider', gitProvider);
-  set(window, 'parent.pageProps.project.gitRepoSlug', 'my-org/my-repo');
 };
 
 export const ProviderReauthRequired: Story = {
   args: {
     pushRefusal: 'provider_reauth_required',
   },
-  beforeEach: onProvider('github-app'),
 };
 
 export const GitLabConnectionRequired: Story = {
@@ -92,7 +91,6 @@ export const SsoAuthorizationRequired: Story = {
   args: {
     pushRefusal: 'sso_authorization_required',
   },
-  beforeEach: onProvider('github-app'),
 };
 
 export const SsoAuthorizationRequiredOnGitHubOAuth: Story = {
@@ -106,7 +104,6 @@ export const NoPushAccess: Story = {
   args: {
     pushRefusal: 'no_push_access',
   },
-  beforeEach: onProvider('github-app'),
 };
 
 export const PushAsUserUnsupported: Story = {

@@ -62,7 +62,7 @@ const PushRefusalAlert = ({ pushRefusal, repository, isCopiedOrDownloaded }: Pus
         <BitkitAlert
           variant="info"
           titleText={`Save straight to ${providerName}`}
-          messageText={`${isGitHubApp ? 'Authorize the Bitrise GitHub App' : `Connect your ${providerName} account`} to push directly. ${reloadWarning}`}
+          messageText={`${GitProviderAuthorization.instruction()} to push directly. ${reloadWarning}`}
           action={authorizeAction}
         />
       );

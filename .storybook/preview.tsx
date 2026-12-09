@@ -34,6 +34,7 @@ const preview: Preview = {
         name: 'Mock Project',
         defaultBranch: 'main',
         buildTriggerToken: 'bt-1',
+        gitProvider: 'github-app',
       },
     };
 
