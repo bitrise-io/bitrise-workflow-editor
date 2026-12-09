@@ -76,7 +76,7 @@ step_bundles:
       - script@1:
           title: Install the tools from .tool-versions
           inputs:
-            - content: bitrise tools setup --config .tool-versions
+            - content: bitrise tools setup --config .tool-versions --provider asdf
 
   install-npm-packages:
     title: Install npm packages
@@ -341,7 +341,7 @@ workflows:
       - script@1:
           title: Install the tools from .tool-versions
           inputs:
-            - content: bitrise tools setup --config .tool-versions
+            - content: bitrise tools setup --config .tool-versions --provider asdf
       - bundle::restore-go-cache: {}
       - script@1:
           title: Run CodeQL and upload the results to GitHub
