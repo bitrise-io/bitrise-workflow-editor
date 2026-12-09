@@ -85,6 +85,7 @@ step_bundles:
                 set -euo pipefail
 
                 bitrise tools setup --config .tool-versions
+                asdf install golang
 
   install-npm-packages:
     title: Install npm packages
