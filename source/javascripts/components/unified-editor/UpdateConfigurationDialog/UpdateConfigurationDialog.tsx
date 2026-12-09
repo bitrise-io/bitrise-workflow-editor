@@ -50,13 +50,11 @@ const PushRefusalAlert = ({ pushRefusal, repository, isCopiedOrDownloaded }: Pus
   const providerName = GitProviderAuthorization.providerName();
   const isGitHubApp = GitProviderAuthorization.isGitHubApp();
   const reloadWarning = `Download or copy your changes first, ${isGitHubApp ? 'authorizing' : 'connecting'} reloads the page.`;
-  const authorizeAction = GitProviderAuthorization.isAvailable()
-    ? {
-        label: GitProviderAuthorization.actionLabel(),
-        onClick: () => GitProviderAuthorization.start(),
-        state: isCopiedOrDownloaded ? undefined : ('disabled' as const),
-      }
-    : undefined;
+  const authorizeAction = {
+    label: GitProviderAuthorization.actionLabel(),
+    onClick: () => GitProviderAuthorization.start(),
+    state: isCopiedOrDownloaded ? undefined : ('disabled' as const),
+  };
 
   switch (pushRefusal) {
     case 'provider_reauth_required':

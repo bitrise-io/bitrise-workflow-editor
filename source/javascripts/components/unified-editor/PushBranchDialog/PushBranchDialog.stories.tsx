@@ -2,6 +2,7 @@ import { BitkitButton } from '@bitrise/bitkit-v2';
 import { Box } from '@chakra-ui/react/box';
 import { useDisclosure } from '@chakra-ui/react/hooks';
 import { Meta, StoryObj } from '@storybook/react-vite';
+import { set } from 'es-toolkit/compat';
 import { http, HttpResponse } from 'msw';
 import { useRef, useState } from 'react';
 
@@ -100,6 +101,7 @@ const meta: Meta<typeof PushBranchDialog> = {
 
   beforeEach({ msw }) {
     msw.use(pushBranch());
+    set(window, 'parent.pageProps.project.gitProvider', 'github-app');
   },
 
   parameters: {
