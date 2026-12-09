@@ -1,4 +1,5 @@
 import { Meta, StoryObj } from '@storybook/react-vite';
+import { set } from 'es-toolkit/compat';
 import { delay, http, HttpResponse } from 'msw';
 
 import { TreeNode } from '@/core/models/Tree';
@@ -54,6 +55,7 @@ export default {
   beforeEach: ({ msw }) => {
     msw.use(formatYml(), getCiConfig());
     bitriseYmlStore.setState({ tree: undefined, files: {} });
+    set(window, 'parent.pageProps.project.gitRepoSlug', 'my-org/my-repo');
   },
 } as Meta<typeof UpdateConfigurationDialog>;
 
@@ -61,10 +63,28 @@ type Story = StoryObj<typeof UpdateConfigurationDialog>;
 
 export const Default: Story = {};
 
+const onProvider = (gitProvider: string) => () => {
+  set(window, 'parent.pageProps.project.gitProvider', gitProvider);
+};
+
 export const ProviderReauthRequired: Story = {
   args: {
     pushRefusal: 'provider_reauth_required',
   },
+};
+
+export const GitLabConnectionRequired: Story = {
+  args: {
+    pushRefusal: 'provider_reauth_required',
+  },
+  beforeEach: onProvider('gitlab-self-hosted'),
+};
+
+export const BitbucketConnectionRequired: Story = {
+  args: {
+    pushRefusal: 'provider_reauth_required',
+  },
+  beforeEach: onProvider('bitbucket'),
 };
 
 export const SsoAuthorizationRequired: Story = {
@@ -73,10 +93,24 @@ export const SsoAuthorizationRequired: Story = {
   },
 };
 
+export const SsoAuthorizationRequiredOnGitHubOAuth: Story = {
+  args: {
+    pushRefusal: 'sso_authorization_required',
+  },
+  beforeEach: onProvider('github'),
+};
+
 export const NoPushAccess: Story = {
   args: {
     pushRefusal: 'no_push_access',
   },
+};
+
+export const PushAsUserUnsupported: Story = {
+  args: {
+    pushRefusal: 'push_as_user_unsupported',
+  },
+  beforeEach: onProvider('github-self-hosted'),
 };
 
 export const Failed: Story = {

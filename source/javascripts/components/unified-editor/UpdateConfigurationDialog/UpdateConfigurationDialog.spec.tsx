@@ -6,7 +6,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { initializeBitriseYmlDocument } from '@/core/stores/BitriseYmlStore';
-import GitHubAppAuthorization from '@/core/utils/GitHubAppAuthorization';
+import GitProviderAuthorization from '@/core/utils/GitProviderAuthorization';
+import PageProps from '@/core/utils/PageProps';
 import { PushRefusal } from '@/hooks/usePushBranch';
 
 import UpdateConfigurationDialog from './UpdateConfigurationDialog';
@@ -23,7 +24,11 @@ jest.mock('@/core/utils/CommonUtils', () => ({
   downloadYml: jest.fn(),
 }));
 
-function renderDialog(pushRefusal?: PushRefusal) {
+function renderDialog(pushRefusal?: PushRefusal, gitProvider = 'github-app') {
+  jest
+    .spyOn(PageProps, 'app')
+    .mockReturnValue({ slug: 'app-1', name: 'App', gitProvider, gitRepoSlug: 'my-org/my-repo' });
+
   return render(
     <BitkitProvider>
       <UpdateConfigurationDialog isOpen onClose={jest.fn()} pushRefusal={pushRefusal} />
@@ -39,40 +44,69 @@ describe('UpdateConfigurationDialog', () => {
       branch: 'main',
       commitSha: 'sha',
     });
-    jest.spyOn(GitHubAppAuthorization, 'start').mockImplementation(() => {});
+    jest.spyOn(GitProviderAuthorization, 'start').mockImplementation(() => {});
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it('does not offer the GitHub authorization by default', async () => {
+  it('does not offer the authorization by default', async () => {
     renderDialog();
 
     await screen.findByRole('dialog');
     expect(screen.queryByRole('button', { name: 'Authorize GitHub' })).toBeNull();
   });
 
-  it.each<PushRefusal>(['provider_reauth_required', 'sso_authorization_required'])(
-    'on %s offers the GitHub authorization once the changed files are downloaded',
-    async (pushRefusal) => {
-      renderDialog(pushRefusal);
+  it.each<[PushRefusal, string, string]>([
+    ['provider_reauth_required', 'github-app', 'Authorize GitHub'],
+    ['sso_authorization_required', 'github-app', 'Authorize GitHub'],
+    ['provider_reauth_required', 'github', 'Connect GitHub'],
+    ['sso_authorization_required', 'github', 'Connect GitHub'],
+    ['provider_reauth_required', 'gitlab-self-hosted', 'Connect GitLab'],
+    ['provider_reauth_required', 'bitbucket', 'Connect Bitbucket'],
+  ])(
+    'on %s of a %s project offers "%s" once the changed files are downloaded',
+    async (pushRefusal, gitProvider, actionLabel) => {
+      renderDialog(pushRefusal, gitProvider);
 
-      const authorize = await screen.findByRole('button', { name: 'Authorize GitHub' });
+      const authorize = await screen.findByRole('button', { name: actionLabel });
       await userEvent.click(authorize);
-      expect(GitHubAppAuthorization.start).not.toHaveBeenCalled();
+      expect(GitProviderAuthorization.start).not.toHaveBeenCalled();
 
       await userEvent.click(screen.getByRole('button', { name: 'Download changed version' }));
       await userEvent.click(authorize);
 
-      expect(GitHubAppAuthorization.start).toHaveBeenCalled();
+      expect(GitProviderAuthorization.start).toHaveBeenCalled();
     },
   );
 
-  it('explains a missing write access without offering the authorization', async () => {
-    renderDialog('no_push_access');
+  it('tells a GitHub OAuth user to start an SSO session and reconnect', async () => {
+    renderDialog('sso_authorization_required', 'github');
 
-    await screen.findByText('No write access on GitHub');
-    expect(screen.queryByRole('button', { name: 'Authorize GitHub' })).toBeNull();
+    await screen.findByText('GitHub SSO authorization required');
+    expect(screen.getByRole('link', { name: 'SSO session on GitHub' })).toBeTruthy();
+    expect(screen.getByText(/then reconnect to push directly/)).toBeTruthy();
   });
+
+  it.each([
+    ['github-app', 'GitHub'],
+    ['gitlab', 'GitLab'],
+    ['bitbucket-server', 'Bitbucket'],
+  ])('explains a missing write access on %s without offering the authorization', async (gitProvider, providerName) => {
+    renderDialog('no_push_access', gitProvider);
+
+    await screen.findByText(`No write access on ${providerName}`);
+    expect(screen.queryByRole('button', { name: /Authorize|Connect/ })).toBeNull();
+  });
+
+  it.each(['github-self-hosted', 'gitstream'])(
+    'explains on a %s project that the editor cannot push, without offering the authorization',
+    async (gitProvider) => {
+      renderDialog('push_as_user_unsupported', gitProvider);
+
+      await screen.findByText("Saving straight to the repository isn't available");
+      expect(screen.queryByRole('button', { name: /Authorize|Connect/ })).toBeNull();
+    },
+  );
 });

@@ -27,7 +27,7 @@ jest.mock('@/components/LazyRoute', () => ({ __esModule: true, default: () => nu
 jest.mock('@/layouts/VisualEditorDisabledRedirect', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/LoadingState', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/Header', () => ({ __esModule: true, default: () => null }));
-jest.mock('@/components/GitHubAppAuthorizationRibbon', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/components/GitProviderAuthorizationRibbon', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/pages/YmlPage/components/OpenFileTabs/OpenFileTabs', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/hooks/useMergedConfigSync', () => ({ __esModule: true, default: () => undefined }));
 jest.mock('@/hooks/useTrackYamlAliases', () => ({ __esModule: true, default: () => undefined }));

@@ -17,6 +17,7 @@ import {
   getModularConfigTree,
   getYmlString,
 } from '@/core/stores/BitriseYmlStore';
+import GitProviderAuthorization from '@/core/utils/GitProviderAuthorization';
 import PageProps from '@/core/utils/PageProps';
 import useBitriseYmlStore from '@/hooks/useBitriseYmlStore';
 import { CI_CONFIG_TREE_QUERY_KEY } from '@/hooks/useCiConfigTree';
@@ -33,13 +34,18 @@ export type PushBranchPayload = {
   baseCommitSha?: string;
 };
 
-const PUSH_REFUSALS = ['provider_reauth_required', 'sso_authorization_required', 'no_push_access'] as const;
+const PUSH_REFUSALS = [
+  'provider_reauth_required',
+  'sso_authorization_required',
+  'no_push_access',
+  'push_as_user_unsupported',
+] as const;
 
 export type PushRefusal = (typeof PUSH_REFUSALS)[number];
 
 export type PushError = {
   message: string;
-  /** Set when GitHub's branch protection or a ruleset refused the push to this branch. */
+  /** Set when the provider's branch protection or a ruleset refused the push to this branch. */
   protectedBranch?: string;
 };
 
@@ -52,7 +58,7 @@ type UsePushBranchOptions = {
    * `undefined` and the caller falls back to the legacy whole-config merge dialog.
    */
   onMergeConflict?: (branch: string, conflict?: PushBranchConflict) => void;
-  /** Called when the user's own GitHub access can't push, so the edits can be saved by hand. */
+  /** Called when the user's own access on the provider can't push, so the edits can be saved by hand. */
   onPushRefused?: (refusal: PushRefusal) => void;
 };
 
@@ -146,7 +152,7 @@ function usePushBranch({ onSuccess, onMergeConflict, onPushRefused }: UsePushBra
 
       if (errorCode === 'branch_protected') {
         setPushError({
-          message: `GitHub's branch protection rules don't let you push to ${branch}.`,
+          message: `${GitProviderAuthorization.providerName()}'s branch protection rules don't let you push to ${branch}.`,
           protectedBranch: branch,
         });
       } else if (error instanceof ClientError && error.status === 403) {

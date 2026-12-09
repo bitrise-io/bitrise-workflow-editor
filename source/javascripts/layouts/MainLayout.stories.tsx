@@ -3,7 +3,7 @@ import { set } from 'es-toolkit/compat';
 import { http, HttpResponse } from 'msw';
 
 import { LARGE_MODULAR_ROOT, MODULAR_ROOT } from '@/components/FileTreeViewer/FileTreeViewer.mocks';
-import { dismissedStorageKey } from '@/components/GitHubAppAuthorizationRibbon';
+import { dismissedStorageKey } from '@/components/GitProviderAuthorizationRibbon';
 import { getBranches, getCiConfig } from '@/components/unified-editor/SwitchBranchDialog/SwitchBranchDialog.mswMocks';
 import type { WireTreeNode } from '@/core/api/BitriseYmlApi';
 import { getDefaultOutputs } from '@/core/api/EnvVarsApi.mswMocks';
@@ -65,18 +65,30 @@ export default {
 
 export const SingleFileConfig: Story = {};
 
-export const GitHubAppAuthorizationRequired: Story = {
-  beforeEach({ msw }) {
+const authorizationRequired = (gitProvider: string): Story['beforeEach'] => {
+  return ({ msw }) => {
     msw.use(getYmlSettings({ uses_repository_yml: true }));
     set(window, 'parent.globalProps.featureFlags.account', {
       'enable-branch-switching': true,
       'enable-wfe-push-as-user': true,
     });
-    set(window, 'parent.pageProps.project.gitProvider', 'github-app');
+    set(window, 'parent.pageProps.project.gitProvider', gitProvider);
     set(window, 'parent.pageProps.project.usesRepositoryYml', true);
     set(window, 'parent.pageProps.user.hasGitProviderIdentity', false);
     localStorage.removeItem(dismissedStorageKey());
-  },
+  };
+};
+
+export const GitHubAppAuthorizationRequired: Story = {
+  beforeEach: authorizationRequired('github-app'),
+};
+
+export const GitLabConnectionRequired: Story = {
+  beforeEach: authorizationRequired('gitlab-self-hosted'),
+};
+
+export const BitbucketConnectionRequired: Story = {
+  beforeEach: authorizationRequired('bitbucket'),
 };
 
 export const ModularConfig: Story = {

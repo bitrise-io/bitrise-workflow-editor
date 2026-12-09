@@ -33,6 +33,7 @@ const preview: Preview = {
         slug: 'asd-123',
         name: 'Mock Project',
         defaultBranch: 'main',
+        gitProvider: 'github-app',
       },
     };
 
