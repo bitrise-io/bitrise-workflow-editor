@@ -5,8 +5,6 @@ import PageProps from '@/core/utils/PageProps';
 import postRedirect from '@/core/utils/postRedirect';
 import WindowUtils from '@/core/utils/WindowUtils';
 
-const GITHUB_APP = 'github-app';
-
 type Provider = {
   name: string;
   /** Where the website authorizes the user's own account. */
@@ -17,7 +15,7 @@ type Provider = {
 
 /** The providers a push can go out as the user on. */
 const PROVIDERS: Record<string, Provider | undefined> = {
-  [GITHUB_APP]: { name: 'GitHub', authorizationPath: '/users/auth/github-app' },
+  'github-app': { name: 'GitHub', authorizationPath: '/users/auth/github-app' },
   github: { name: 'GitHub', authorizationPath: '/users/auth/github' },
   gitlab: { name: 'GitLab', authorizationPath: '/users/auth/gitlab' },
   'gitlab-self-hosted': { name: 'GitLab', authorizationPath: '/users/auth/gitlab', isSelfHosted: true },
@@ -30,7 +28,7 @@ function gitProvider() {
 }
 
 function isGitHubApp() {
-  return gitProvider() === GITHUB_APP;
+  return gitProvider() === 'github-app';
 }
 
 /** Whether the project's provider has a way for the user to authorize pushes under their own account. */
