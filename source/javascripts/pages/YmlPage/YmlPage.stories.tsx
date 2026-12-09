@@ -34,7 +34,6 @@ export default {
       ...window.parent.pageProps,
       limits: { isRepositoryYmlAvailable: true },
       project: {
-        buildTriggerToken: 'token',
         defaultBranch: 'master',
         gitRepoSlug: 'git-slug',
         name: 'Storybook project',

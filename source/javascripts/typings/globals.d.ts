@@ -65,7 +65,6 @@ declare global {
         slug: string;
         name: string;
         defaultBranch?: string;
-        buildTriggerToken?: string;
         gitRepoSlug?: string;
         gitProvider?: string;
         isOwnerPaying?: boolean;
