@@ -59,8 +59,8 @@ describe('useExpectedPushRefusal', () => {
     },
   );
 
-  it('expects nothing when the website does not say what the provider is', () => {
-    expect(expectedRefusal(undefined, unauthorizedUser)).toBeUndefined();
+  it.each([undefined, ''])('expects the push to be unsupported on a project without a provider (%p)', (gitProvider) => {
+    expect(expectedRefusal(gitProvider, unauthorizedUser)).toBe('push_as_user_unsupported');
   });
 
   it.each(['github-app', 'github-self-hosted'])('expects nothing for a %s config stored on Bitrise', (gitProvider) => {

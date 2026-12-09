@@ -7,8 +7,8 @@ import { PushRefusal } from '@/hooks/usePushBranch';
 /**
  * Why a push would be refused, as far as the page already tells: a push goes out as the user, who hasn't
  * authorized on the project's provider yet, or whose provider has no way to. Save offers the manual update
- * instead. Without `project.gitProvider` and `user.hasGitProviderIdentity` in the page props nothing is expected,
- * so Save opens the push dialog and no ribbon shows.
+ * instead. Without `user.hasGitProviderIdentity` in the page props no missing authorization is expected, so Save
+ * opens the push dialog and no ribbon shows.
  */
 const useExpectedPushRefusal = (): PushRefusal | undefined => {
   const isPushAsUserEnabled = useFeatureFlag('enable-wfe-push-as-user');
@@ -17,12 +17,7 @@ const useExpectedPushRefusal = (): PushRefusal | undefined => {
   // The page prop answers before the settings load, the settings follow a storage switch made in the editor.
   const usesRepositoryYml = ciConfigSettings?.usesRepositoryYml ?? PageProps.app()?.usesRepositoryYml;
 
-  if (
-    !isPushAsUserEnabled ||
-    !isBranchSwitchingEnabled ||
-    usesRepositoryYml !== true ||
-    !PageProps.app()?.gitProvider
-  ) {
+  if (!isPushAsUserEnabled || !isBranchSwitchingEnabled || usesRepositoryYml !== true) {
     return undefined;
   }
 
