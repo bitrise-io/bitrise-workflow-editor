@@ -76,7 +76,13 @@ step_bundles:
       - script@1:
           title: Install the tools from .tool-versions
           inputs:
-            - content: bitrise tools setup --config .tool-versions
+            # The CLI compiles steps that ship no binary with the stack's asdf go shim, which needs the version in asdf too.
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+
+                bitrise tools setup --config .tool-versions
+                asdf install golang
 
   install-npm-packages:
     title: Install npm packages
