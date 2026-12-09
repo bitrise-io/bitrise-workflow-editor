@@ -36,7 +36,6 @@ export const WebsiteWithLongProjectName: Story = {
         slug: 'asd-123',
         name: 'a-very-long-mobile-project-name',
         defaultBranch: 'main',
-        buildTriggerToken: 'bt-1',
       },
     };
   },

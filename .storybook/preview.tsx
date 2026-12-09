@@ -33,7 +33,6 @@ const preview: Preview = {
         slug: 'asd-123',
         name: 'Mock Project',
         defaultBranch: 'main',
-        buildTriggerToken: 'bt-1',
       },
     };
 
