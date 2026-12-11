@@ -137,7 +137,11 @@ const Header = () => {
   const [lastPushRefusal, setLastPushRefusal] = useState<PushRefusal>();
   const pushRefusal = lastPushRefusal ?? expectedPushRefusal;
 
-  const [mergeDialogContext, setMergeDialogContext] = useState({ targetBranch: '', isNewTargetBranch: false });
+  const [mergeDialogContext, setMergeDialogContext] = useState<{
+    targetBranch: string;
+    isNewTargetBranch: boolean;
+    pushMessage?: string;
+  }>({ targetBranch: '', isNewTargetBranch: false });
   // Modular (per-file) conflict resolution: the parsed 409 plus the branch/message
   // to re-push with after the user resolves each conflicting file.
   const [modularConflict, setModularConflict] = useState<{
@@ -225,6 +229,7 @@ const Header = () => {
   const handlePushRefused = (refusal: PushRefusal) => {
     setLastPushRefusal(refusal);
     closePushBranchDialog();
+    closeMergeDialog();
     closeModularMergeDialog();
     openUpdateConfigDialog();
   };
@@ -240,11 +245,16 @@ const Header = () => {
 
       // Modular push: resolve every conflicting file in the per-file dialog.
       // Single-file push: fall back to the legacy whole-config merge dialog.
+      const message = lastPushPayload.current?.message ?? '';
       if (conflict) {
-        setModularConflict({ branch, message: lastPushPayload.current?.message ?? '', conflict });
+        setModularConflict({ branch, message, conflict });
         openAfterPushDialogClosed.current = openModularMergeDialog;
       } else {
-        setMergeDialogContext({ targetBranch: branch, isNewTargetBranch: branch !== configBranch });
+        setMergeDialogContext({
+          targetBranch: branch,
+          isNewTargetBranch: branch !== configBranch,
+          pushMessage: message,
+        });
         openAfterPushDialogClosed.current = openMergeDialog;
       }
 
@@ -487,6 +497,8 @@ const Header = () => {
         onClose={closeMergeDialog}
         targetBranch={mergeDialogContext.targetBranch}
         isNewTargetBranch={mergeDialogContext.isNewTargetBranch}
+        pushMessage={mergeDialogContext.pushMessage}
+        onPushRefused={handlePushRefused}
       />
       {modularConflict && (
         <ModularConfigMergeDialog
