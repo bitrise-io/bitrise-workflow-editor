@@ -141,6 +141,49 @@ describe('ConfigMergeDialog', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    it('merges again on top of the remote it merged with before', async () => {
+      const conflict = new ClientError(new Error('conflict'), { status: 409 } as unknown as Response, {
+        status: 'conflict',
+        commit_sha: 'reverted-head-sha',
+        remote_yml: BASE_YML,
+      });
+      const pushSpy = jest
+        .spyOn(BranchesApi, 'pushBranch')
+        .mockRejectedValueOnce(conflict)
+        .mockResolvedValueOnce({ status: 'ok', commit_sha: 'new-sha' });
+      jest
+        .spyOn(BitriseYmlApi, 'getCiConfig')
+        .mockResolvedValueOnce({
+          ymlString: FEATURE_BRANCH_YML,
+          version: 'v2',
+          branch: 'feature/x',
+          commitSha: 'feature-head-sha',
+        })
+        .mockResolvedValue({ ymlString: BASE_YML, version: 'v4', branch: 'feature/x', commitSha: 'reverted-head-sha' });
+      const { onClose } = renderDialog({ pushMessage: 'Rename the build workflow' });
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Apply changes' }));
+      await screen.findByText('There are changes outside your current editing session.');
+      await userEvent.click(await screen.findByRole('button', { name: 'Apply changes' }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      const pushedAgain = pushSpy.mock.calls[1][0];
+      expect(pushedAgain.commitSha).toBe('reverted-head-sha');
+      expect(pushedAgain.bitriseYml).toContain('title: Build (mine)');
+      expect(pushedAgain.bitriseYml).not.toContain('title: Deploy (on the feature branch)');
+    });
+
+    it('refreshes the editors with the merged configuration, whether or not the push goes through', async () => {
+      jest.spyOn(BranchesApi, 'pushBranch').mockRejectedValue(new Error('Bad gateway'));
+      bitriseYmlStore.setState({ discardKey: 0 });
+      renderDialog({ pushMessage: 'Rename the build workflow' });
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Apply changes' }));
+
+      await screen.findByText('Failed to push changes. Please try again.');
+      expect(bitriseYmlStore.getState().discardKey).not.toBe(0);
+    });
+
     it('hands a push the provider refused for the user over to the caller', async () => {
       const refusal = new ClientError(new Error('forbidden'), { status: 403 } as unknown as Response, {
         code: 'no_push_access',

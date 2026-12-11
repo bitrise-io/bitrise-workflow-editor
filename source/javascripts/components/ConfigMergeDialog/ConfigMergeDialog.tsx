@@ -89,6 +89,14 @@ const ConfigMergeDialogContent = ({
   const [nextData, setNextData] = useState<Partial<ReturnType<typeof useInitialCiConfigs>['data']>>();
   // NOTE: Optimistic initial status, the actual status will be updated on editor mount when we subscribe to the model
   const [ymlStatus, subscribeToModel] = useModelValidationStatus('valid');
+  const {
+    yourYml = '',
+    baseYml = '',
+    remoteYml = '',
+    remoteVersion,
+    remoteCommitSha,
+  } = toMerged(data ?? {}, nextData ?? {});
+  const { mergedYml, decorations } = mergeYamls(yourYml, baseYml, remoteYml);
 
   const {
     error: saveError,
@@ -104,7 +112,7 @@ const ConfigMergeDialogContent = ({
 
   const mergeAgain = () => {
     refetch();
-    setNextData({ yourYml: finalYmlEditor.current?.getValue() });
+    setNextData({ yourYml: finalYmlEditor.current?.getValue(), baseYml: remoteYml });
     setClientError(new Error('There are changes outside your current editing session.'));
   };
 
@@ -116,14 +124,6 @@ const ConfigMergeDialogContent = ({
 
   const isApplying = isSaving || isPushPending;
   const isLoading = isApplying || isFetching;
-  const {
-    yourYml = '',
-    baseYml = '',
-    remoteYml = '',
-    remoteVersion,
-    remoteCommitSha,
-  } = toMerged(data ?? {}, nextData ?? {});
-  const { mergedYml, decorations } = mergeYamls(yourYml, baseYml, remoteYml);
 
   const onFinalYmlEditorMount = (editor: MonacoDiffEditor) => {
     finalYmlEditor.current = editor.getModifiedEditor();
@@ -171,6 +171,7 @@ const ConfigMergeDialogContent = ({
       setClientError(undefined);
       if (isPushConflict) {
         updateBitriseYmlDocumentByString(ymlString);
+        forceRefreshStates();
         pushBranch({ branch: targetBranch, message: pushMessage, baseCommitSha: remoteCommitSha });
       } else {
         saveCiConfig(
