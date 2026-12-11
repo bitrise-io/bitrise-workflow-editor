@@ -14,12 +14,18 @@ import {
 } from '@/core/analytics/ConfigManagementAnalytics';
 import BitriseYmlApi from '@/core/api/BitriseYmlApi';
 import { ClientError } from '@/core/api/client';
-import { applySaveResult, forceRefreshStates, getYmlString } from '@/core/stores/BitriseYmlStore';
+import {
+  applySaveResult,
+  forceRefreshStates,
+  getYmlString,
+  updateBitriseYmlDocumentByString,
+} from '@/core/stores/BitriseYmlStore';
 import PageProps from '@/core/utils/PageProps';
 import { useSaveCiConfig } from '@/hooks/useCiConfig';
 import useCurrentPage from '@/hooks/useCurrentPage';
 import useModelValidationStatus from '@/hooks/useModelValidationStatus';
 import useMountedWhileOpen from '@/hooks/useMountedWhileOpen';
+import usePushBranch, { PushRefusal } from '@/hooks/usePushBranch';
 
 import YmlValidationBadge from '../YmlValidationBadge';
 import { diffEditorOptions, mergeYamls, readOnlyDiffEditorOptions } from './mergeYamls';
@@ -29,9 +35,12 @@ type Props = {
   onClose: VoidFunction;
   targetBranch: string;
   isNewTargetBranch: boolean;
+  /** Set when the conflict came from a push: the result is then pushed to `targetBranch` with this message. */
+  pushMessage?: string;
+  onPushRefused?: (refusal: PushRefusal) => void;
 };
 
-function useInitialCiConfigs() {
+function useInitialCiConfigs(remoteBranch?: string) {
   const projectSlug = PageProps.appSlug();
 
   type Response = {
@@ -39,17 +48,19 @@ function useInitialCiConfigs() {
     baseYml: string;
     remoteYml: string;
     remoteVersion: string;
+    remoteCommitSha?: string;
   };
 
   return useQuery<Response, ClientError>({
-    queryKey: ['initial-ci-configs', projectSlug],
+    queryKey: ['initial-ci-configs', projectSlug, remoteBranch],
     queryFn: async ({ signal }) => {
       return {
         yourYml: getYmlString(),
         baseYml: getYmlString('savedYmlDocument'),
-        ...(await BitriseYmlApi.getCiConfig({ projectSlug, signal }).then(async (res) => ({
+        ...(await BitriseYmlApi.getCiConfig({ projectSlug, signal, branch: remoteBranch }).then(async (res) => ({
           remoteYml: res.ymlString,
           remoteVersion: res.version,
+          remoteCommitSha: res.commitSha,
         }))),
       };
     },
@@ -62,16 +73,18 @@ const ConfigMergeDialogContent = ({
   onExitComplete,
   targetBranch,
   isNewTargetBranch,
-}: {
-  isOpen: boolean;
-  onClose: VoidFunction;
-  onExitComplete: VoidFunction;
-  targetBranch: string;
-  isNewTargetBranch: boolean;
-}) => {
+  pushMessage,
+  onPushRefused,
+}: Props & { onExitComplete: VoidFunction }) => {
+  const isPushConflict = pushMessage !== undefined;
   const currentPage = useCurrentPage();
   const [clientError, setClientError] = useState<Error>();
-  const { data, error: initialError, isFetching, refetch } = useInitialCiConfigs();
+  const {
+    data,
+    error: initialError,
+    isFetching,
+    refetch,
+  } = useInitialCiConfigs(isPushConflict ? targetBranch : undefined);
   const finalYmlEditor = useRef<ReturnType<MonacoDiffEditor['getModifiedEditor']>>();
   const [nextData, setNextData] = useState<Partial<ReturnType<typeof useInitialCiConfigs>['data']>>();
   // NOTE: Optimistic initial status, the actual status will be updated on editor mount when we subscribe to the model
@@ -89,8 +102,27 @@ const ConfigMergeDialogContent = ({
     },
   });
 
-  const isLoading = isSaving || isFetching;
-  const { yourYml = '', baseYml = '', remoteYml = '', remoteVersion } = toMerged(data ?? {}, nextData ?? {});
+  const mergeAgain = () => {
+    refetch();
+    setNextData({ yourYml: finalYmlEditor.current?.getValue() });
+    setClientError(new Error('There are changes outside your current editing session.'));
+  };
+
+  const { isPushPending, pushBranch, pushError } = usePushBranch({
+    onSuccess: onClose,
+    onPushRefused,
+    onMergeConflict: mergeAgain,
+  });
+
+  const isApplying = isSaving || isPushPending;
+  const isLoading = isApplying || isFetching;
+  const {
+    yourYml = '',
+    baseYml = '',
+    remoteYml = '',
+    remoteVersion,
+    remoteCommitSha,
+  } = toMerged(data ?? {}, nextData ?? {});
   const { mergedYml, decorations } = mergeYamls(yourYml, baseYml, remoteYml);
 
   const onFinalYmlEditorMount = (editor: MonacoDiffEditor) => {
@@ -137,23 +169,26 @@ const ConfigMergeDialogContent = ({
 
     try {
       setClientError(undefined);
-      saveCiConfig(
-        {
-          ymlString,
-          version: remoteVersion,
-          projectSlug: PageProps.appSlug(),
-          tabOpenDuringSave: currentPage,
-        },
-        {
-          onError: (error) => {
-            if (error.status === 409) {
-              refetch();
-              setNextData({ yourYml: finalYmlEditor.current?.getValue() });
-              setClientError(new Error('There are changes outside your current editing session.'));
-            }
+      if (isPushConflict) {
+        updateBitriseYmlDocumentByString(ymlString);
+        pushBranch({ branch: targetBranch, message: pushMessage, baseCommitSha: remoteCommitSha });
+      } else {
+        saveCiConfig(
+          {
+            ymlString,
+            version: remoteVersion,
+            projectSlug: PageProps.appSlug(),
+            tabOpenDuringSave: currentPage,
           },
-        },
-      );
+          {
+            onError: (error) => {
+              if (error.status === 409) {
+                mergeAgain();
+              }
+            },
+          },
+        );
+      }
       trackConfigMergeSaveClicked(currentPage, targetBranch, isNewTargetBranch);
     } catch (error) {
       setClientError(error as Error);
@@ -192,7 +227,7 @@ const ConfigMergeDialogContent = ({
         if (!open) handleCancel();
       }}
       onExitComplete={onExitComplete}
-      state={isSaving ? 'loading' : undefined}
+      state={isApplying ? 'loading' : undefined}
       footerButtons={
         isReady && (
           <>
@@ -292,12 +327,16 @@ const ConfigMergeDialogContent = ({
             titleText="Merge conflict auto-resolution"
             messageText="In case of a conflict, remote changes will take priority over your local changes. To retain your changes, edit the results before saving."
           />
-          {(clientError || saveError) && (
+          {(clientError || saveError || pushError) && (
             <BitkitAlert
               variant="critical"
               titleText="Error saving..."
               messageText={
-                clientError?.message || saveError?.getResponseErrorMessage() || saveError?.message || 'Unknown error'
+                clientError?.message ||
+                pushError?.message ||
+                saveError?.getResponseErrorMessage() ||
+                saveError?.message ||
+                'Unknown error'
               }
             />
           )}
@@ -307,22 +346,14 @@ const ConfigMergeDialogContent = ({
   );
 };
 
-const ConfigMergeDialog = ({ isOpen, onClose, targetBranch, isNewTargetBranch }: Props) => {
-  const { isMounted, onExitComplete } = useMountedWhileOpen(isOpen);
+const ConfigMergeDialog = (props: Props) => {
+  const { isMounted, onExitComplete } = useMountedWhileOpen(props.isOpen);
 
   if (!isMounted) {
     return null;
   }
 
-  return (
-    <ConfigMergeDialogContent
-      isOpen={isOpen}
-      onClose={onClose}
-      onExitComplete={onExitComplete}
-      targetBranch={targetBranch}
-      isNewTargetBranch={isNewTargetBranch}
-    />
-  );
+  return <ConfigMergeDialogContent {...props} onExitComplete={onExitComplete} />;
 };
 
 export default ConfigMergeDialog;
