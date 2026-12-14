@@ -116,7 +116,7 @@ const ConfigMergeDialogContent = ({
     setClientError(new Error('There are changes outside your current editing session.'));
   };
 
-  const { isPushPending, pushBranch, pushError } = usePushBranch({
+  const { isPushPending, pushBranch, pushError, clearPushError } = usePushBranch({
     onSuccess: onClose,
     onPushRefused,
     onMergeConflict: mergeAgain,
@@ -169,6 +169,7 @@ const ConfigMergeDialogContent = ({
 
     try {
       setClientError(undefined);
+      clearPushError();
       if (isPushConflict) {
         updateBitriseYmlDocumentByString(ymlString);
         forceRefreshStates();

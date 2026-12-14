@@ -184,6 +184,21 @@ describe('ConfigMergeDialog', () => {
       expect(bitriseYmlStore.getState().discardKey).not.toBe(0);
     });
 
+    it('clears the error of a failed push while the push is retried', async () => {
+      jest
+        .spyOn(BranchesApi, 'pushBranch')
+        .mockRejectedValueOnce(new Error('Bad gateway'))
+        .mockReturnValueOnce(new Promise(() => {}));
+      renderDialog({ pushMessage: 'Rename the build workflow' });
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Apply changes' }));
+      await screen.findByText('Failed to push changes. Please try again.');
+      await userEvent.click(screen.getByRole('button', { name: 'Apply changes' }));
+
+      await waitFor(() => expect(BranchesApi.pushBranch).toHaveBeenCalledTimes(2));
+      expect(screen.queryByText('Failed to push changes. Please try again.')).toBeNull();
+    });
+
     it('hands a push the provider refused for the user over to the caller', async () => {
       const refusal = new ClientError(new Error('forbidden'), { status: 403 } as unknown as Response, {
         code: 'no_push_access',
