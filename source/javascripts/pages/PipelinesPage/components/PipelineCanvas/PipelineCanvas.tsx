@@ -20,8 +20,8 @@ import StagedPipelineCanvas from './StagedPipelineCanvas/StagedPipelineCanvas';
 // mode (colorMode="dark") would instead paint the canvas #141414 over background/secondary.
 const XY_COLOR_TOKENS = [
   'background/primary',
-  'background/hover',
-  'background/active',
+  'color/neutral/subtle',
+  'color/neutral/moderate',
   'background/tertiary',
   'border/minimal',
   'icon/secondary',
