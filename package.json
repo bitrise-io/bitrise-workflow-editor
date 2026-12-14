@@ -43,7 +43,7 @@
     "knip": "knip"
   },
   "dependencies": {
-    "@bitrise/bitkit-v2": "0.3.561",
+    "@bitrise/bitkit-v2": "0.3.564",
     "@bitrise/languageserver": "github:bitrise-io/bitrise-yml-language-server#53fed598586405d568971d8fef64014ba20d9ed9",
     "@chakra-ui/react": "3.38.0",
     "@dagrejs/dagre": "^3.1.4",
