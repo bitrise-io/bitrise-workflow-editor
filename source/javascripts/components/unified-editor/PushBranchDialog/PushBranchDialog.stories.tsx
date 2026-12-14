@@ -16,11 +16,12 @@ import usePushBranch, { PushRefusal } from '@/hooks/usePushBranch';
 
 import { pushBranch, pushBranchMergeConflict, pushBranchRefused } from './PushBranchDialog.mswMocks';
 
-function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string) => void }) {
+function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string, message: string) => void }) {
   const { open: isOpen, onOpen, onClose } = useDisclosure({ defaultOpen: true });
   const { open: isUpdateConfigOpen, onOpen: openUpdateConfig, onClose: closeUpdateConfig } = useDisclosure();
   const [pushRefusal, setPushRefusal] = useState<PushRefusal>();
   const conflictBranch = useRef<string>();
+  const lastPushMessage = useRef('');
 
   const {
     isPushPending,
@@ -51,11 +52,14 @@ function StoryWrapper({ onMergeConflict }: { onMergeConflict?: (branch: string) 
         }}
         isPushPending={isPushPending}
         pushError={pushError}
-        onPush={push}
+        onPush={(values) => {
+          lastPushMessage.current = values.message;
+          push(values);
+        }}
         onManualUpdate={openUpdateConfig}
         onCloseComplete={() => {
           if (conflictBranch.current === undefined) return;
-          onMergeConflict?.(conflictBranch.current);
+          onMergeConflict?.(conflictBranch.current, lastPushMessage.current);
           conflictBranch.current = undefined;
         }}
       />
@@ -70,15 +74,17 @@ function MergeConflictStory() {
   const [mergeContext, setMergeContext] = useState<{
     targetBranch: string;
     isNewTargetBranch: boolean;
+    pushMessage: string;
   }>();
 
   return (
     <>
       <StoryWrapper
-        onMergeConflict={(branch) => {
+        onMergeConflict={(branch, message) => {
           setMergeContext({
             targetBranch: branch,
             isNewTargetBranch: branch !== configBranch,
+            pushMessage: message,
           });
           openMerge();
         }}
@@ -89,6 +95,7 @@ function MergeConflictStory() {
           onClose={closeMerge}
           targetBranch={mergeContext.targetBranch}
           isNewTargetBranch={mergeContext.isNewTargetBranch}
+          pushMessage={mergeContext.pushMessage}
         />
       )}
     </>
