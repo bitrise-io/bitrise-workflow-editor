@@ -14,7 +14,7 @@ import createPlaceholderEdge from '../utils/createPlaceholderEdge';
 import createPlaceholderNode from '../utils/createPlaceholderNode';
 
 // React Flow's <Handle> takes a plain inline style, so the colours are resolved from the theme here.
-const HANDLE_COLOR_TOKENS = ['background/active', 'border/hover', 'interactive/base'];
+const HANDLE_COLOR_TOKENS = ['color/neutral/moderate', 'border/hover', 'interactive/base'];
 
 const useHandleColors = () => {
   const [base, highlighted, selected] = useToken('colors', HANDLE_COLOR_TOKENS);
