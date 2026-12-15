@@ -1,3 +1,4 @@
+import { MONACO_DARK_THEME_ID, monacoDarkTheme } from '@bitrise/bitkit-v2';
 import { configureBitriseYaml } from '@bitrise/languageserver/monaco';
 import { type EditorProps, loader } from '@monaco-editor/react';
 import { debounce } from 'es-toolkit';
@@ -14,7 +15,6 @@ import BitriseYmlService from '../services/BitriseYmlService';
 import StepService from '../services/StepService';
 import { getBitriseYml } from '../stores/BitriseYmlStore';
 import { MERGED_MODEL_SCHEME } from './lspModelUris';
-import { BITRISE_DARK_THEME, BITRISE_DARK_THEME_ID } from './MonacoTheme';
 import PageProps from './PageProps';
 import VersionUtils from './VersionUtils';
 import YmlUtils from './YmlUtils';
@@ -22,7 +22,7 @@ import YmlUtils from './YmlUtils';
 type BeforeMountHandler = Exclude<EditorProps['beforeMount'], undefined>;
 
 loader.config({ monaco });
-monaco.editor.defineTheme(BITRISE_DARK_THEME_ID, BITRISE_DARK_THEME);
+monaco.editor.defineTheme(MONACO_DARK_THEME_ID, monacoDarkTheme);
 
 /**
  * Aliases and merge keys warn rather than error: an error marker disables Save, and these are valid YAML

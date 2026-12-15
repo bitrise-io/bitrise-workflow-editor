@@ -1,4 +1,12 @@
-import { BitkitAlert, BitkitButton, BitkitDialog, BitkitTabs, IconArrowLeft, IconArrowRight } from '@bitrise/bitkit-v2';
+import {
+  BitkitAlert,
+  BitkitButton,
+  BitkitDialog,
+  BitkitTabs,
+  IconArrowLeft,
+  IconArrowRight,
+  MONACO_DARK_THEME_ID,
+} from '@bitrise/bitkit-v2';
 import { Box } from '@chakra-ui/react/box';
 import { Text } from '@chakra-ui/react/text';
 import { DiffEditor, MonacoDiffEditor } from '@monaco-editor/react';
@@ -9,7 +17,6 @@ import { useEventListener } from 'usehooks-ts';
 import { PushBranchConflict } from '@/core/api/BranchesApi';
 import TreeService from '@/core/services/TreeService';
 import { getFileSlice, updateFileDocumentByString } from '@/core/stores/BitriseYmlStore';
-import { BITRISE_DARK_THEME_ID } from '@/core/utils/MonacoTheme';
 import MonacoUtils from '@/core/utils/MonacoUtils';
 import YmlUtils from '@/core/utils/YmlUtils';
 import useMountedWhileOpen from '@/hooks/useMountedWhileOpen';
@@ -279,7 +286,7 @@ const ModularConfigMergeDialogBody = ({
           <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95" opacity="0.9">
             <DiffEditor
               key={`${activeMerge.nodeId}-yours`}
-              theme={BITRISE_DARK_THEME_ID}
+              theme={MONACO_DARK_THEME_ID}
               language="yaml"
               original={activeMerge.baseYml}
               modified={activeMerge.yourYml}
@@ -297,7 +304,7 @@ const ModularConfigMergeDialogBody = ({
           <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95">
             <DiffEditor
               key={`${activeMerge.nodeId}-results`}
-              theme={BITRISE_DARK_THEME_ID}
+              theme={MONACO_DARK_THEME_ID}
               language="yaml"
               original={activeMerge.baseYml}
               modified={resolved[activeMerge.nodeId] ?? activeMerge.mergedYml}
@@ -316,7 +323,7 @@ const ModularConfigMergeDialogBody = ({
           <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95" opacity="0.9">
             <DiffEditor
               key={`${activeMerge.nodeId}-remote`}
-              theme={BITRISE_DARK_THEME_ID}
+              theme={MONACO_DARK_THEME_ID}
               language="yaml"
               original={activeMerge.baseYml}
               modified={activeMerge.remoteYml}

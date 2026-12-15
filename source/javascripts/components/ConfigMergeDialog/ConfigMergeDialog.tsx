@@ -1,4 +1,11 @@
-import { BitkitAlert, BitkitButton, BitkitDialog, IconArrowLeft, IconArrowRight } from '@bitrise/bitkit-v2';
+import {
+  BitkitAlert,
+  BitkitButton,
+  BitkitDialog,
+  IconArrowLeft,
+  IconArrowRight,
+  MONACO_DARK_THEME_ID,
+} from '@bitrise/bitkit-v2';
 import { Box } from '@chakra-ui/react/box';
 import { Text } from '@chakra-ui/react/text';
 import { DiffEditor, MonacoDiffEditor } from '@monaco-editor/react';
@@ -20,7 +27,6 @@ import {
   getYmlString,
   updateBitriseYmlDocumentByString,
 } from '@/core/stores/BitriseYmlStore';
-import { BITRISE_DARK_THEME_ID } from '@/core/utils/MonacoTheme';
 import PageProps from '@/core/utils/PageProps';
 import { useSaveCiConfig } from '@/hooks/useCiConfig';
 import useCurrentPage from '@/hooks/useCurrentPage';
@@ -280,7 +286,7 @@ const ConfigMergeDialogContent = ({
             </Text>
             <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95" opacity="0.9">
               <DiffEditor
-                theme={BITRISE_DARK_THEME_ID}
+                theme={MONACO_DARK_THEME_ID}
                 language="yaml"
                 original={baseYml}
                 modified={yourYml}
@@ -297,7 +303,7 @@ const ConfigMergeDialogContent = ({
             </Text>
             <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95">
               <DiffEditor
-                theme={BITRISE_DARK_THEME_ID}
+                theme={MONACO_DARK_THEME_ID}
                 language="yaml"
                 original={baseYml}
                 modified={mergedYml}
@@ -315,7 +321,7 @@ const ConfigMergeDialogContent = ({
             </Text>
             <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95" opacity="0.9">
               <DiffEditor
-                theme={BITRISE_DARK_THEME_ID}
+                theme={MONACO_DARK_THEME_ID}
                 language="yaml"
                 original={baseYml}
                 modified={remoteYml}
