@@ -278,7 +278,7 @@ const ConfigMergeDialogContent = ({
             <Text gridColumn="1" textStyle="body/md/semibold">
               Your changes
             </Text>
-            <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
+            <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95" opacity="0.9">
               <DiffEditor
                 theme={BITRISE_DARK_THEME_ID}
                 language="yaml"
@@ -295,7 +295,7 @@ const ConfigMergeDialogContent = ({
             <Text gridColumn="3" textStyle="body/md/semibold">
               Results
             </Text>
-            <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)">
+            <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95">
               <DiffEditor
                 theme={BITRISE_DARK_THEME_ID}
                 language="yaml"
@@ -313,7 +313,7 @@ const ConfigMergeDialogContent = ({
             <Text gridColumn="5" textStyle="body/md/semibold">
               Remote changes
             </Text>
-            <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
+            <Box gridRow="2" borderRadius="8" overflow="hidden" background="neutral-dark.95" opacity="0.9">
               <DiffEditor
                 theme={BITRISE_DARK_THEME_ID}
                 language="yaml"
