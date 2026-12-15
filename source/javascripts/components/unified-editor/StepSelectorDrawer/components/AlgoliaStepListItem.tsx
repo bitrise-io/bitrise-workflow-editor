@@ -172,7 +172,7 @@ const AlgoliaStepListItem = ({
         {!isDisabled && !isOpen && (
           <Box
             inset="0"
-            background="background/secondary"
+            background="fill/minimal"
             top="auto"
             height={rem(22)}
             display="none"

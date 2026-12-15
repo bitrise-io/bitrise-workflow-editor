@@ -74,7 +74,7 @@ const CreateFirstGraphPipelineEmptyState = ({ onCreate }: Props) => {
       display="flex"
       justifyContent="center"
       alignItems={['flex-start', 'center']}
-      background="background/secondary"
+      background="surface/sunken"
     >
       <Card.Root elevation={false} data-clarity-unmask="true">
         <Card.Body display="flex" flexDirection={['column', 'row']} gap="32">
@@ -102,7 +102,7 @@ const CreateFirstGraphPipelineEmptyState = ({ onCreate }: Props) => {
             maxWidth={rem(436)}
             display="flex"
             borderRadius="8"
-            background="background/secondary"
+            background="fill/minimal"
             alignItems="center"
           >
             <Image src={graphPipelineImage} alt="Graph Pipeline" />

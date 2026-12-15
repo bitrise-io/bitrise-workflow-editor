@@ -14,7 +14,7 @@ const AddNode = (_props: Props) => {
       <Box
         width={ICON_STAGE_WIDTH}
         height={ICON_STAGE_WIDTH}
-        background="background/primary"
+        background="surface/raised"
         display="flex"
         border="1px solid"
         alignItems="center"

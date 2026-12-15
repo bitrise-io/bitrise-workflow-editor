@@ -36,7 +36,7 @@ const OpenFileTabs = () => {
         }
       }}
     >
-      <BitkitTabs.List background="background/primary">
+      <BitkitTabs.List>
         <BitkitTabs.Trigger value={mergedConfigNodeId} icon={IconGroup}>
           Merged config
         </BitkitTabs.Trigger>

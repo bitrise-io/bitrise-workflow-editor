@@ -43,7 +43,7 @@ const ParallelWorkflowIndicator = memo(function ParallelWorkflowIndicator() {
         position="absolute"
         border="1px solid"
         borderColor="border/regular"
-        backgroundColor="background/primary"
+        backgroundColor="surface/raised"
       />
       <Box
         height="24"
@@ -56,7 +56,7 @@ const ParallelWorkflowIndicator = memo(function ParallelWorkflowIndicator() {
         position="absolute"
         border="1px solid"
         borderColor="border/regular"
-        backgroundColor="background/primary"
+        backgroundColor="surface/raised"
       />
     </>
   );

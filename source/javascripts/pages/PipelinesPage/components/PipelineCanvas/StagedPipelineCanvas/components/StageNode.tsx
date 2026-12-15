@@ -17,7 +17,7 @@ const StageNode = ({ id, data: stage }: Props) => {
       <Box
         display="flex"
         flexDirection="column"
-        background="background/tertiary"
+        background="fill/subtle"
         borderRadius="12"
         padding="16"
         width={STAGE_WIDTH}

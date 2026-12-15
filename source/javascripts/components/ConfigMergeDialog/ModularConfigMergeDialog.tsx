@@ -9,6 +9,7 @@ import { useEventListener } from 'usehooks-ts';
 import { PushBranchConflict } from '@/core/api/BranchesApi';
 import TreeService from '@/core/services/TreeService';
 import { getFileSlice, updateFileDocumentByString } from '@/core/stores/BitriseYmlStore';
+import { BITRISE_DARK_THEME_ID } from '@/core/utils/MonacoTheme';
 import MonacoUtils from '@/core/utils/MonacoUtils';
 import YmlUtils from '@/core/utils/YmlUtils';
 import useMountedWhileOpen from '@/hooks/useMountedWhileOpen';
@@ -278,7 +279,7 @@ const ModularConfigMergeDialogBody = ({
           <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
             <DiffEditor
               key={`${activeMerge.nodeId}-yours`}
-              theme="vs-dark"
+              theme={BITRISE_DARK_THEME_ID}
               language="yaml"
               original={activeMerge.baseYml}
               modified={activeMerge.yourYml}
@@ -296,7 +297,7 @@ const ModularConfigMergeDialogBody = ({
           <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)">
             <DiffEditor
               key={`${activeMerge.nodeId}-results`}
-              theme="vs-dark"
+              theme={BITRISE_DARK_THEME_ID}
               language="yaml"
               original={activeMerge.baseYml}
               modified={resolved[activeMerge.nodeId] ?? activeMerge.mergedYml}
@@ -315,7 +316,7 @@ const ModularConfigMergeDialogBody = ({
           <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
             <DiffEditor
               key={`${activeMerge.nodeId}-remote`}
-              theme="vs-dark"
+              theme={BITRISE_DARK_THEME_ID}
               language="yaml"
               original={activeMerge.baseYml}
               modified={activeMerge.remoteYml}

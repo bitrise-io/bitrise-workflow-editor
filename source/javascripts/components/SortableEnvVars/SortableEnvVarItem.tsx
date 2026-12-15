@@ -70,10 +70,9 @@ const SortableEnvVarItem = ({
       position="relative"
       borderBottom="1px solid"
       borderColor="border/minimal"
-      {...(isDragging ? { boxShadow: 'elevation/raised' } : {})}
-      {...(sortable.isDragging
-        ? { backgroundColor: 'background/secondary' }
-        : { backgroundColor: 'background/primary' })}
+      // The dragged copy renders inside the card, where elevation/raised is off; raised-hover isn't.
+      {...(isDragging ? { backgroundColor: 'surface/raised', boxShadow: 'elevation/raised-hover' } : {})}
+      {...(sortable.isDragging ? { backgroundColor: 'background/active' } : {})}
       style={{
         transition: sortable.transition,
         transform: CSS.Transform.toString(sortable.transform),

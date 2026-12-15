@@ -4,6 +4,7 @@ import { Editor } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import { useCallback, useEffect, useState } from 'react';
 
+import { BITRISE_DARK_THEME_ID } from '@/core/utils/MonacoTheme';
 import MonacoUtils from '@/core/utils/MonacoUtils';
 import { useIsReadOnlyView } from '@/hooks/useTree';
 
@@ -53,7 +54,7 @@ const StepCodeEditor = ({ label, value, defaultValue, onChange }: Props) => {
     <Box display="flex" flexDirection="column" gap="8">
       {label && <BitkitLabel>{label}</BitkitLabel>}
       <Editor
-        theme="vs-dark"
+        theme={BITRISE_DARK_THEME_ID}
         onMount={setEditor}
         defaultLanguage="shell"
         options={{ ...EDITOR_OPTIONS, ariaLabel: label, readOnly: isReadOnlyView }}

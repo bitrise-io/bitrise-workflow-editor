@@ -21,7 +21,7 @@ const PlaceholderNode = ({ zIndex }: Props) => {
         alignItems="center"
         justifyContent="center"
         borderColor="border/regular"
-        backgroundColor="background/primary"
+        backgroundColor="surface/raised"
       >
         <IconPlusCircle color="icon/tertiary" size="16" />
         <Text color="text/tertiary" textStyle="body/md/regular">

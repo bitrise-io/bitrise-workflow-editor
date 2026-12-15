@@ -25,7 +25,7 @@ const GeneratedWorkflowsPlaceholderNode = ({ zIndex }: NodeProps) => {
           borderRadius="8"
           border="1px dashed"
           borderColor="border/regular"
-          backgroundColor="background/primary"
+          backgroundColor="surface/raised"
           data-testid="generated-workflows-placeholder-node"
         >
           <Box
