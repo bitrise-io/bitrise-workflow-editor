@@ -104,7 +104,7 @@ const Toolbar = ({ onCreatePipelineClick, onRunClick, onWorkflowsClick, onProper
       boxShadow="elevation/overlay"
       borderRadius="12"
       justifyContent="space-between"
-      backgroundColor="background/primary"
+      backgroundColor="surface/overlay"
     >
       <BitkitSelect
         flex="1"

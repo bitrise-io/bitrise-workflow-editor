@@ -176,7 +176,7 @@ const StepBundlesCanvasPanel = ({ stepBundleId }: Props) => {
 
   return (
     <Box height="100%" display="flex" flexDirection="column" minWidth={[256, 320, 400]}>
-      <Box padding="12" gap="12" background="background/primary" borderBottom="1px solid" borderColor="border/regular">
+      <Box padding="12" gap="12" background="surface/base" borderBottom="1px solid" borderColor="border/regular">
         <StepBundlesSelector />
       </Box>
       <Box
@@ -186,7 +186,7 @@ const StepBundlesCanvasPanel = ({ stepBundleId }: Props) => {
         alignItems="center"
         overflowY="auto"
         padding="16"
-        background="background/secondary"
+        background="surface/sunken"
       >
         <WorkflowCardContextProvider
           onAddStepToStepBundle={openStepSelectorDrawer}

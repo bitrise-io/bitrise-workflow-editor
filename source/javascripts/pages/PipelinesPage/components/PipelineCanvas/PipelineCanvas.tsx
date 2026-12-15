@@ -17,9 +17,9 @@ import StagedPipelineCanvas from './StagedPipelineCanvas/StagedPipelineCanvas';
 
 // React Flow's Controls and MiniMap take their colours from its --xy-* variables, which default to fixed greys.
 // Pointed at Bitkit's semantic tokens they follow the colour mode with the rest of the canvas. Its own dark
-// mode (colorMode="dark") would instead paint the canvas #141414 over background/secondary.
+// mode (colorMode="dark") would instead paint the canvas #141414 over surface/sunken.
 const XY_COLOR_TOKENS = [
-  'background/primary',
+  'surface/raised',
   'color/neutral/subtle',
   'color/neutral/moderate',
   'background/tertiary',
@@ -68,7 +68,7 @@ const PipelineCanvas = () => {
     <>
       <PipelineConversionSignposting />
       <PipelineConversionNotification />
-      <Box background="background/secondary" flex="1" position="relative" userSelect="none" css={xyColorVariables}>
+      <Box background="surface/sunken" flex="1" position="relative" userSelect="none" css={xyColorVariables}>
         <Toolbar
           top="16"
           left="50%"

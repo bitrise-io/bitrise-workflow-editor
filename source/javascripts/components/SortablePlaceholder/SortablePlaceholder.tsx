@@ -16,7 +16,7 @@ const SortablePlaceholder = forwardRef<HTMLDivElement, Props>(({ height, style }
     borderRadius="8"
     border="1px dashed"
     borderColor="border/strong"
-    backgroundColor="background/secondary"
+    backgroundColor="fill/minimal"
   />
 ));
 

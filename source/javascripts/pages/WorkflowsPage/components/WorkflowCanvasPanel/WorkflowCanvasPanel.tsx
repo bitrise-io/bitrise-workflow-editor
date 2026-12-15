@@ -393,7 +393,7 @@ const WorkflowCanvasPanel = ({ workflowId }: Props) => {
         padding="12"
         display="flex"
         gap="12"
-        background="background/primary"
+        background="surface/base"
         borderBottom="1px solid"
         borderColor="border/regular"
       >
@@ -417,7 +417,7 @@ const WorkflowCanvasPanel = ({ workflowId }: Props) => {
         flex="1"
         overflowY="auto"
         padding="16"
-        background="background/secondary"
+        background="surface/sunken"
         data-intercom-target="Workflow Card Container"
       >
         <WorkflowCard
