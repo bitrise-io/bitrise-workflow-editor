@@ -20,6 +20,7 @@ import {
   getYmlString,
   updateBitriseYmlDocumentByString,
 } from '@/core/stores/BitriseYmlStore';
+import { BITRISE_DARK_THEME_ID } from '@/core/utils/MonacoTheme';
 import PageProps from '@/core/utils/PageProps';
 import { useSaveCiConfig } from '@/hooks/useCiConfig';
 import useCurrentPage from '@/hooks/useCurrentPage';
@@ -279,7 +280,7 @@ const ConfigMergeDialogContent = ({
             </Text>
             <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
               <DiffEditor
-                theme="vs-dark"
+                theme={BITRISE_DARK_THEME_ID}
                 language="yaml"
                 original={baseYml}
                 modified={yourYml}
@@ -296,7 +297,7 @@ const ConfigMergeDialogContent = ({
             </Text>
             <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)">
               <DiffEditor
-                theme="vs-dark"
+                theme={BITRISE_DARK_THEME_ID}
                 language="yaml"
                 original={baseYml}
                 modified={mergedYml}
@@ -314,7 +315,7 @@ const ConfigMergeDialogContent = ({
             </Text>
             <Box gridRow="2" borderRadius="8" overflow="hidden" background="rgb(30,30,30)" opacity="0.9">
               <DiffEditor
-                theme="vs-dark"
+                theme={BITRISE_DARK_THEME_ID}
                 language="yaml"
                 original={baseYml}
                 modified={remoteYml}

@@ -14,6 +14,7 @@ import BitriseYmlService from '../services/BitriseYmlService';
 import StepService from '../services/StepService';
 import { getBitriseYml } from '../stores/BitriseYmlStore';
 import { MERGED_MODEL_SCHEME } from './lspModelUris';
+import { BITRISE_DARK_THEME, BITRISE_DARK_THEME_ID } from './MonacoTheme';
 import PageProps from './PageProps';
 import VersionUtils from './VersionUtils';
 import YmlUtils from './YmlUtils';
@@ -21,6 +22,7 @@ import YmlUtils from './YmlUtils';
 type BeforeMountHandler = Exclude<EditorProps['beforeMount'], undefined>;
 
 loader.config({ monaco });
+monaco.editor.defineTheme(BITRISE_DARK_THEME_ID, BITRISE_DARK_THEME);
 
 /**
  * Aliases and merge keys warn rather than error: an error marker disables Save, and these are valid YAML

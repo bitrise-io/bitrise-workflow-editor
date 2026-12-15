@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import LoadingState from '@/components/LoadingState';
 import { getYmlString, updateBitriseYmlDocumentByString } from '@/core/stores/BitriseYmlStore';
 import { ROOT_MODEL_URI } from '@/core/utils/lspModelUris';
+import { BITRISE_DARK_THEME_ID } from '@/core/utils/MonacoTheme';
 import MonacoUtils from '@/core/utils/MonacoUtils';
 import { useCiConfigSettings } from '@/hooks/useCiConfigSettings';
 import useFeatureFlag from '@/hooks/useFeatureFlag';
@@ -38,7 +39,7 @@ const YmlEditor = () => {
 
   return (
     <Editor
-      theme="vs-dark"
+      theme={BITRISE_DARK_THEME_ID}
       language="yaml"
       keepCurrentModel
       path={BACKGROUND_MODEL_URI.toString()}
