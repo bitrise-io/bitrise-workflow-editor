@@ -20,8 +20,8 @@ const YmlPage = () => {
         flexGrow="1"
         flexShrink="1"
         paddingBlock="12"
-        // TODO: Change to color token
-        backgroundColor="#1e1e1e"
+        // The Monaco theme's background (always dark), so the padding around the editor doesn't show.
+        backgroundColor="neutral-dark.95"
         position="relative"
         isolation="isolate"
       >

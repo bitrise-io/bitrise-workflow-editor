@@ -31,7 +31,7 @@ const meta: Meta<typeof PlaceholderNode> = {
   },
   decorators: [
     () => (
-      <Box height="100dvh" background="background/secondary">
+      <Box height="100dvh" background="surface/sunken">
         <ReactFlow nodes={nodes} nodeTypes={nodeTypes} proOptions={{ hideAttribution: true }} />
       </Box>
     ),
