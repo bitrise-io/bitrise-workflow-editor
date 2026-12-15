@@ -29,7 +29,7 @@ const PreviewHoverCard = ({ children, preview }: Props) => (
         <HoverCard.Content
           background="background/primary"
           borderRadius="8"
-          boxShadow="elevation/lg"
+          boxShadow="elevation/overlay"
           width={rem(320)}
           zIndex="popover"
         >

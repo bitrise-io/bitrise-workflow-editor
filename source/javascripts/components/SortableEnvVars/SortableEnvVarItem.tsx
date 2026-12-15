@@ -70,7 +70,7 @@ const SortableEnvVarItem = ({
       position="relative"
       borderBottom="1px solid"
       borderColor="border/minimal"
-      {...(isDragging ? { boxShadow: 'elevation/sm' } : {})}
+      {...(isDragging ? { boxShadow: 'elevation/raised' } : {})}
       {...(sortable.isDragging
         ? { backgroundColor: 'background/secondary' }
         : { backgroundColor: 'background/primary' })}
