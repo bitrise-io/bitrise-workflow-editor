@@ -18,13 +18,21 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/go/pkg/mod \
     go mod download
 
-ARG WEBSITEBOT_GITHUB_TOKEN
-RUN git config --global url."https://${WEBSITEBOT_GITHUB_TOKEN}@github.com/".insteadOf "ssh://git@github.com/"
-
 # Copy ONLY npm dependency files
 COPY package.json package-lock.json ./
+# The private bitrise-yml-language-server package resolves to ssh://git@github.com/, which this fetches over HTTPS
+# with the websitebot_github_token build secret (`--secret id=websitebot_github_token,env=WEBSITEBOT_GITHUB_TOKEN`).
+# Not an ARG: BuildKit prints a RUN line with its ARGs filled in, and the image keeps them in its history.
 RUN --mount=type=ssh \
+    --mount=type=secret,id=websitebot_github_token \
     --mount=type=cache,target=/root/.npm \
+    if [ -s /run/secrets/websitebot_github_token ]; then \
+      export GIT_CONFIG_COUNT=2 \
+        GIT_CONFIG_KEY_0=url.https://github.com/.insteadOf \
+        GIT_CONFIG_VALUE_0=ssh://git@github.com/ \
+        GIT_CONFIG_KEY_1=http.https://github.com/.extraHeader \
+        GIT_CONFIG_VALUE_1="Authorization: Basic $(printf 'x-access-token:%s' "$(cat /run/secrets/websitebot_github_token)" | base64 -w 0)"; \
+    fi; \
     npm ci
 
 # NOW copy the rest of the source
