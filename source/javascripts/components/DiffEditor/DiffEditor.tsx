@@ -1,10 +1,10 @@
 // Registers the theme (and the bundled Monaco) for this editor's own Storybook story too.
 import '@/core/utils/MonacoUtils';
 
+import { MONACO_DARK_THEME_ID } from '@bitrise/bitkit-v2';
 import { DiffEditor, DiffEditorProps, MonacoDiffEditor } from '@monaco-editor/react';
 
 import ProgressBitbot from '@/components/ProgressBitbot';
-import { BITRISE_DARK_THEME_ID } from '@/core/utils/MonacoTheme';
 
 export type Props = {
   originalText: string;
@@ -48,7 +48,7 @@ const DiffEditorComponent = ({ originalText, modifiedText, language = 'yaml', on
       `}
       </style>
       <DiffEditor
-        theme={BITRISE_DARK_THEME_ID}
+        theme={MONACO_DARK_THEME_ID}
         language={language}
         original={originalText}
         modified={modifiedText}

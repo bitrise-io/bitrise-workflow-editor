@@ -1,3 +1,4 @@
+import { MONACO_DARK_THEME_ID } from '@bitrise/bitkit-v2';
 import { Box } from '@chakra-ui/react/box';
 import Editor from '@monaco-editor/react';
 import { useEffect } from 'react';
@@ -12,7 +13,6 @@ import {
   updateBitriseYmlDocumentByString,
 } from '@/core/stores/BitriseYmlStore';
 import { MERGED_MODEL_URI } from '@/core/utils/lspModelUris';
-import { BITRISE_DARK_THEME_ID } from '@/core/utils/MonacoTheme';
 import MonacoUtils from '@/core/utils/MonacoUtils';
 import YmlUtils from '@/core/utils/YmlUtils';
 import { useFile } from '@/hooks/useFile';
@@ -34,7 +34,7 @@ const MERGED_CONFIG_PATH = MERGED_MODEL_URI;
 const EditableFileEditor = ({ file, path }: { file: FileSlice; path: string }) => {
   return (
     <Editor
-      theme={BITRISE_DARK_THEME_ID}
+      theme={MONACO_DARK_THEME_ID}
       language="yaml"
       keepCurrentModel
       path={path}
@@ -66,7 +66,7 @@ const ReadOnlyEditor = ({ path, value, markAliases }: { path: string; value: str
     <Box position="relative" height="100%">
       <ReadOnlyViewNotification />
       <Editor
-        theme={BITRISE_DARK_THEME_ID}
+        theme={MONACO_DARK_THEME_ID}
         language="yaml"
         keepCurrentModel
         path={path}
