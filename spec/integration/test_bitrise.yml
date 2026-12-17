@@ -133,7 +133,7 @@ stages:
 workflows:
   generator:
     steps:
-      - git::https://github.com/bitrise-silver/steps-extend-pipeline.git@main: {}
+      - git::https://github.com/bitrise-silver/steps-extend-pipeline-with-dynamic-config.git@main: {}
   custom-steplib-steps:
     triggers:
       push:
