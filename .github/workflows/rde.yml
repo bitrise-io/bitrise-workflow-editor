@@ -1,0 +1,21 @@
+name: RDE review session
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened, closed]
+jobs:
+  rde:
+    uses: bitrise-io/steps-rde-pr-session/.github/workflows/rde-pr-session.yml@2.0.0
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    with:
+      # The editor itself opens through the Website
+      addresses: |-
+        Website=website
+        Workflow Editor Storybook=workflow_editor_storybook
+      # Checked from inside the session, because the hosts file's addresses are behind Bitrise SSO.
+      # proxy-handler's port 3113 routes like the Website address.
+      wait_urls: |-
+        Website=http://localhost:3113/
+        Workflow Editor Storybook=http://localhost:6008/
