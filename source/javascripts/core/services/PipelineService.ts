@@ -125,7 +125,7 @@ function hasStepInside(pipelineId: string, stepId: string, yml: BitriseYml) {
   });
 }
 
-const EXTEND_PIPELINE_STEP_ID = 'extend-pipeline';
+const EXTEND_PIPELINE_STEP_ID = 'extend-pipeline-with-dynamic-config';
 
 // parseStepCVS returns id = full URL/path for git::/path:: sources, so match on the last segment.
 function lastStepIdSegment(parsedId: string): string {
@@ -148,8 +148,8 @@ function isGeneratorWorkflow(workflowId: string, yml: BitriseYml): boolean {
         return false;
       }
       const last = lastStepIdSegment(id);
-      // Step repos are named `steps-<step-id>`, so accept both forms.
-      return last === EXTEND_PIPELINE_STEP_ID || last === `steps-${EXTEND_PIPELINE_STEP_ID}`;
+      const stepName = library === LibraryType.GIT ? last.replace(/^(bitrise-step-|steps-)/, '') : last;
+      return stepName === EXTEND_PIPELINE_STEP_ID;
     });
   });
 }

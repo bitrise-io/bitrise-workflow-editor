@@ -314,18 +314,18 @@ describe('PipelineService', () => {
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(false);
     });
 
-    it('returns true for steplib extend-pipeline with a version', () => {
+    it('returns true for steplib extend-pipeline-with-dynamic-config with a version', () => {
       const yml: BitriseYml = {
         format_version: '',
-        workflows: { wf1: { steps: [{ 'extend-pipeline@1': {} }] } },
+        workflows: { wf1: { steps: [{ 'extend-pipeline-with-dynamic-config@1': {} }] } },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(true);
     });
 
-    it('returns true for steplib extend-pipeline without a version', () => {
+    it('returns true for steplib extend-pipeline-with-dynamic-config without a version', () => {
       const yml: BitriseYml = {
         format_version: '',
-        workflows: { wf1: { steps: [{ 'extend-pipeline': {} }] } },
+        workflows: { wf1: { steps: [{ 'extend-pipeline-with-dynamic-config': {} }] } },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(true);
     });
@@ -335,31 +335,31 @@ describe('PipelineService', () => {
         format_version: '',
         workflows: {
           wf1: {
-            steps: [{ 'https://github.com/bitrise-io/bitrise-steplib.git::extend-pipeline@1': {} }],
+            steps: [{ 'https://github.com/bitrise-io/bitrise-steplib.git::extend-pipeline-with-dynamic-config@1': {} }],
           },
         },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(true);
     });
 
-    it('returns true for git:: HTTPS source pointing to extend-pipeline.git', () => {
+    it('returns true for git:: HTTPS source pointing to extend-pipeline-with-dynamic-config.git', () => {
       const yml: BitriseYml = {
         format_version: '',
         workflows: {
           wf1: {
-            steps: [{ 'git::https://github.com/bitrise-io/extend-pipeline.git@main': {} }],
+            steps: [{ 'git::https://github.com/bitrise-io/extend-pipeline-with-dynamic-config.git@main': {} }],
           },
         },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(true);
     });
 
-    it('returns true for git:: SSH source pointing to extend-pipeline.git', () => {
+    it('returns true for git:: SSH source pointing to extend-pipeline-with-dynamic-config.git', () => {
       const yml: BitriseYml = {
         format_version: '',
         workflows: {
           wf1: {
-            steps: [{ 'git::git@github.com:bitrise-io/extend-pipeline.git@main': {} }],
+            steps: [{ 'git::git@github.com:bitrise-io/extend-pipeline-with-dynamic-config.git@main': {} }],
           },
         },
       };
@@ -371,17 +371,35 @@ describe('PipelineService', () => {
         format_version: '',
         workflows: {
           wf1: {
-            steps: [{ 'git::https://github.com/bitrise-silver/steps-extend-pipeline.git@main': {} }],
+            steps: [
+              { 'git::https://github.com/bitrise-silver/steps-extend-pipeline-with-dynamic-config.git@main': {} },
+            ],
           },
         },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(true);
     });
 
-    it('returns true for path:: source ending in extend-pipeline', () => {
+    it('returns true for git:: source with bitrise-step-<id> repo naming', () => {
       const yml: BitriseYml = {
         format_version: '',
-        workflows: { wf1: { steps: [{ 'path::./extend-pipeline': {} }] } },
+        workflows: {
+          wf1: {
+            steps: [
+              {
+                'git::https://github.com/bitrise-steplib/bitrise-step-extend-pipeline-with-dynamic-config.git@main': {},
+              },
+            ],
+          },
+        },
+      };
+      expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(true);
+    });
+
+    it('returns true for path:: source ending in extend-pipeline-with-dynamic-config', () => {
+      const yml: BitriseYml = {
+        format_version: '',
+        workflows: { wf1: { steps: [{ 'path::./extend-pipeline-with-dynamic-config': {} }] } },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(true);
     });
@@ -389,17 +407,28 @@ describe('PipelineService', () => {
     it('does not match when the last path segment differs', () => {
       const yml: BitriseYml = {
         format_version: '',
-        workflows: { wf1: { steps: [{ 'path::./tools/extend-pipeline-helper': {} }] } },
+        workflows: { wf1: { steps: [{ 'path::./tools/extend-pipeline-with-dynamic-config-helper': {} }] } },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(false);
     });
+
+    it.each(['extend-pipeline@1', 'git::https://github.com/bitrise-silver/steps-extend-pipeline.git@main'])(
+      'does not match the former extend-pipeline step ID: %s',
+      (cvs) => {
+        const yml: BitriseYml = {
+          format_version: '',
+          workflows: { wf1: { steps: [{ [cvs]: {} }] } },
+        };
+        expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(false);
+      },
+    );
 
     it('walks the before_run chain when looking for the step', () => {
       const yml: BitriseYml = {
         format_version: '',
         workflows: {
           wf1: { before_run: ['util'], steps: [{ 'script@1': {} }] },
-          util: { steps: [{ 'extend-pipeline@1': {} }] },
+          util: { steps: [{ 'extend-pipeline-with-dynamic-config@1': {} }] },
         },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(true);
@@ -408,7 +437,7 @@ describe('PipelineService', () => {
     it('does not expand bundle:: references', () => {
       const yml: BitriseYml = {
         format_version: '',
-        workflows: { wf1: { steps: [{ 'bundle::extend-pipeline': {} }] } },
+        workflows: { wf1: { steps: [{ 'bundle::extend-pipeline-with-dynamic-config': {} }] } },
       };
       expect(PipelineService.isGeneratorWorkflow('wf1', yml)).toBe(false);
     });
