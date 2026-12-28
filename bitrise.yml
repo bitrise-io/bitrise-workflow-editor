@@ -353,7 +353,7 @@ workflows:
           title: Run CodeQL and upload the results to GitHub
           inputs:
             - content: ./_scripts/codeql.sh
-      - deploy-to-bitrise-io@2:
+      - deploy-to-bitrise-io@3.0.0:
           title: Keep the SARIF files as build artifacts
 
   run-client-checks:
