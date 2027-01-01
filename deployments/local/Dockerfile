@@ -1,4 +1,4 @@
-FROM node:26.13.0-bookworm-slim
+FROM node:26.15.0-bookworm-slim
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl git openssh-client && \
